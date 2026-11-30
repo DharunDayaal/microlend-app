@@ -87,6 +87,19 @@ class _ManageAdminsScreenState extends ConsumerState<ManageAdminsScreen> {
     (u) => context.l10n.manApproved(a.displayName),
   );
 
+  /// A swipe approves only after asking (a stray swipe must not give
+  /// someone access); the Approve button acts at once, as before.
+  Future<bool> _approveAfterConfirm(ManagedAccount a) async {
+    final ok = await DialogHelper.confirm(
+      context,
+      title: context.l10n.manApproveTitle(a.displayName),
+      message: context.l10n.manApproveMessage,
+      confirmText: context.l10n.manApprove,
+    );
+    if (!ok || !mounted) return false;
+    return _approve(a);
+  }
+
   Future<bool> _reject(ManagedAccount a) async {
     final ok = await DialogHelper.confirm(
       context,
@@ -224,22 +237,28 @@ class _ManageAdminsScreenState extends ConsumerState<ManageAdminsScreen> {
                   'active' => context.l10n.manNoActiveAdmins,
                   _ => context.l10n.manNoInactiveAdmins,
                 },
-                itemBuilder: (context, a) => AccountCard(
+                itemBuilder: (context, a) => PendingSwipe(
                   a: a,
-                  isAdminAccount: true,
-                  showAdminName: false,
                   busy: _busyId == a.id,
-                  onOpen: () => showAccountSheet(
-                    context,
-                    account: a,
+                  onApprove: () => _approveAfterConfirm(a),
+                  onReject: () => _reject(a),
+                  child: AccountCard(
+                    a: a,
                     isAdminAccount: true,
                     showAdminName: false,
-                    actions: _actions,
+                    busy: _busyId == a.id,
+                    onOpen: () => showAccountSheet(
+                      context,
+                      account: a,
+                      isAdminAccount: true,
+                      showAdminName: false,
+                      actions: _actions,
+                    ),
+                    onApprove: () => _approve(a),
+                    onReject: () => _reject(a),
+                    onDeactivate: () => _deactivate(a),
+                    onReactivate: () => _reactivate(a),
                   ),
-                  onApprove: () => _approve(a),
-                  onReject: () => _reject(a),
-                  onDeactivate: () => _deactivate(a),
-                  onReactivate: () => _reactivate(a),
                 ),
               ),
             ),

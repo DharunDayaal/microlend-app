@@ -4910,4 +4910,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get expOnPhone => 'On this phone';
+
+  @override
+  String manApproveTitle(String name) {
+    return 'Approve $name?';
+  }
+
+  @override
+  String get manApproveMessage =>
+      'They will be able to sign in and use the app.';
 }

@@ -1384,5 +1384,7 @@
   "expDeleteFromPhone": "மொபைலிலிருந்து நீக்கு",
   "expDeletedFromPhone": "இந்த மொபைலிலிருந்து நீக்கப்பட்டது. மீண்டும் பதிவிறக்கலாம்.",
   "profDeviceSignedOut": "சாதனம் வெளியேற்றப்பட்டது",
-  "expOnPhone": "இந்த மொபைலில் உள்ளது"
+  "expOnPhone": "இந்த மொபைலில் உள்ளது",
+  "manApproveTitle": "{name}-ஐ அங்கீகரிக்கவா?",
+  "manApproveMessage": "அவர் உள்நுழைந்து செயலியைப் பயன்படுத்த முடியும்."
 }

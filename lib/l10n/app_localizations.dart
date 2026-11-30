@@ -8433,6 +8433,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On this phone'**
   String get expOnPhone;
+
+  /// No description provided for @manApproveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve {name}?'**
+  String manApproveTitle(String name);
+
+  /// No description provided for @manApproveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'They will be able to sign in and use the app.'**
+  String get manApproveMessage;
 }
 
 class _AppLocalizationsDelegate

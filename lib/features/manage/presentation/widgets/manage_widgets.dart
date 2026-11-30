@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:micro_lending_app/shared/widgets/swipe_action_background.dart';
 import 'package:micro_lending_app/l10n/l10n_ext.dart';
 import 'package:micro_lending_app/shared/design_system/styles/spacing_style.dart';
 import 'package:micro_lending_app/shared/widgets/app_button.dart';
@@ -86,15 +87,21 @@ class StatusTabs extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          label,
-                          style: text.labelLarge?.copyWith(
-                            fontWeight: value == key
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: value == key
-                                ? AppColors.stepCurrentLabel
-                                : null,
+                        // shortens instead of overflowing on narrow phones
+                        // (the pending badge needs room too)
+                        Flexible(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.labelLarge?.copyWith(
+                              fontWeight: value == key
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: value == key
+                                  ? AppColors.stepCurrentLabel
+                                  : null,
+                            ),
                           ),
                         ),
                         if (key == 'pending' && pendingBadge > 0) ...[
@@ -703,6 +710,49 @@ class _ManageListViewState extends ConsumerState<ManageListView> {
           );
         },
       ),
+    );
+  }
+}
+
+/// Swipe a pending account right to approve it or left to reject it. Both
+/// ask first (the callbacks show the confirm dialog) and return true once
+/// done; the row then leaves the Pending tab. Other accounts, and one
+/// that is busy, can't be swiped. The card's buttons still work.
+class PendingSwipe extends StatelessWidget {
+  final ManagedAccount a;
+  final bool busy;
+  final Future<bool> Function() onApprove;
+  final Future<bool> Function() onReject;
+  final Widget child;
+
+  const PendingSwipe({
+    super.key,
+    required this.a,
+    required this.busy,
+    required this.onApprove,
+    required this.onReject,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (a.status != AccountStatus.pending || busy) return child;
+    return Dismissible(
+      key: ValueKey('pending-${a.id}'),
+      background: SwipeActionBackground(
+        icon: Icons.check_circle_outline_rounded,
+        label: context.l10n.manApprove,
+        color: AppColors.success,
+        alignStart: true,
+      ),
+      secondaryBackground: SwipeActionBackground(
+        icon: Icons.block_rounded,
+        label: context.l10n.manReject,
+        color: AppColors.progressDanger,
+      ),
+      confirmDismiss: (direction) =>
+          direction == DismissDirection.startToEnd ? onApprove() : onReject(),
+      child: child,
     );
   }
 }

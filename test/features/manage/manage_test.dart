@@ -127,4 +127,84 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('User 5'), findsOneWidget);
   });
+
+  group('swipe a pending account', () {
+    final user = find.byKey(const ValueKey('pending-5'));
+
+    Future<void> openUsers(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      repo.lists['employees|pending||null'] = [account('5')];
+      await tester.pumpWidget(app(const ManageUsersScreen(), 'ADMIN'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> swipe(WidgetTester tester, Finder f, double dx) async {
+      await tester.drag(f, Offset(dx, 0));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> confirm(WidgetTester tester, String button) async {
+      await tester.tap(find.widgetWithText(TextButton, button).last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('right approves after asking; the row leaves Pending', (
+      tester,
+    ) async {
+      await openUsers(tester);
+      await swipe(tester, user, 600);
+      expect(find.text('Approve User 5?'), findsOneWidget);
+      await confirm(tester, 'Approve');
+      expect(repo.decisions, ['empVerified|5|true']);
+      expect(find.text('User 5'), findsNothing);
+      await tester.pump(const Duration(seconds: 4)); // banner timer
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('left rejects after asking', (tester) async {
+      await openUsers(tester);
+      await swipe(tester, user, -600);
+      expect(find.text('Reject User 5?'), findsOneWidget);
+      await confirm(tester, 'Reject');
+      expect(repo.decisions, ['empActive|5|false']);
+      expect(find.text('User 5'), findsNothing);
+      await tester.pump(const Duration(seconds: 4));
+    });
+
+    testWidgets('cancelled: nothing changes and the row slides back', (
+      tester,
+    ) async {
+      await openUsers(tester);
+      await swipe(tester, user, 600);
+      await confirm(tester, 'Cancel');
+      await swipe(tester, user, -600);
+      await confirm(tester, 'Cancel');
+      expect(repo.decisions, isEmpty);
+      expect(find.text('User 5'), findsOneWidget);
+    });
+
+    testWidgets('a super admin swipes pending admins the same way', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      repo.lists['admins|pending||null'] = [account('7')];
+      await tester.pumpWidget(app(const ManageAdminsScreen(), 'SUPER_ADMIN'));
+      await tester.pumpAndSettle();
+      await swipe(tester, find.byKey(const ValueKey('pending-7')), 600);
+      await confirm(tester, 'Approve');
+      expect(repo.decisions, ['verified|7|true']);
+      await tester.pump(const Duration(seconds: 4));
+    });
+
+    testWidgets('active accounts cannot be swiped', (tester) async {
+      repo.lists['employees|pending||null'] = [account('5', verified: true)];
+      await tester.pumpWidget(app(const ManageUsersScreen(), 'ADMIN'));
+      await tester.pumpAndSettle();
+      expect(user, findsNothing); // not wrapped: only pending ones are
+    });
+  });
 }

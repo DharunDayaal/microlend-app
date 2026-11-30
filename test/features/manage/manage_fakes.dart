@@ -81,11 +81,17 @@ class FakeManageRepository implements ManageRepository {
   @override
   Future<ManagedAccount> employee(String id) => throw UnimplementedError();
   @override
-  Future<ManagedAccount> setEmployeeVerified(String id, bool value) =>
-      throw UnimplementedError();
+  Future<ManagedAccount> setEmployeeVerified(String id, bool value) async {
+    decisions.add('empVerified|$id|$value');
+    return account(id, verified: value);
+  }
+
   @override
-  Future<ManagedAccount> setEmployeeActive(String id, bool value) =>
-      throw UnimplementedError();
+  Future<ManagedAccount> setEmployeeActive(String id, bool value) async {
+    decisions.add('empActive|$id|$value');
+    return account(id, active: value);
+  }
+
   @override
   Future<ManagedAccount?> createEmployee(Map<String, dynamic> body) =>
       throw UnimplementedError();

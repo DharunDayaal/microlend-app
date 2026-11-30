@@ -4953,4 +4953,13 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get expOnPhone => 'இந்த மொபைலில் உள்ளது';
+
+  @override
+  String manApproveTitle(String name) {
+    return '$name-ஐ அங்கீகரிக்கவா?';
+  }
+
+  @override
+  String get manApproveMessage =>
+      'அவர் உள்நுழைந்து செயலியைப் பயன்படுத்த முடியும்.';
 }

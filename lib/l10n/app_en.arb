@@ -3580,5 +3580,14 @@
   "expDeleteFromPhone": "Delete from phone",
   "expDeletedFromPhone": "Deleted from this phone. You can download it again.",
   "profDeviceSignedOut": "Device signed out",
-  "expOnPhone": "On this phone"
+  "expOnPhone": "On this phone",
+  "manApproveTitle": "Approve {name}?",
+  "@manApproveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "manApproveMessage": "They will be able to sign in and use the app."
 }
