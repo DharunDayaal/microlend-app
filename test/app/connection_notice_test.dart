@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:micro_lending_app/app/connection_notice.dart';
 import 'package:micro_lending_app/core/connectivity/connection_monitor.dart';
+import 'package:micro_lending_app/core/network/saved_data.dart';
 import 'package:micro_lending_app/features/loans/data/payment_outbox.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/payment_result.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/pending_payment.dart';
@@ -93,6 +94,41 @@ void main() {
       expect(
         next(const NetSnapshot(failed: 1), good, NoticeKind.failed),
         isNull, // all reviewed
+      );
+    });
+
+    test('rejections, flags and the 7-day warning each show once', () {
+      expect(next(good, const NetSnapshot(flagged: 1)), NoticeKind.flagged);
+      expect(next(good, const NetSnapshot(expiring: 2)), NoticeKind.expiring);
+      // the warning wins over a flag arriving at the same time
+      expect(
+        next(good, const NetSnapshot(expiring: 1, flagged: 1)),
+        NoticeKind.expiring,
+      );
+      expect(
+        next(const NetSnapshot(expiring: 1), good, NoticeKind.expiring),
+        isNull, // synced in time
+      );
+    });
+
+    test('saved data on a slow connection is said once; offline says it in '
+        'its own notice', () {
+      final at = DateTime(2026, 11, 25, 8);
+      expect(
+        next(
+          weak,
+          NetSnapshot(quality: ConnectionQuality.weak, savedAt: at),
+          NoticeKind.weak,
+        ),
+        NoticeKind.savedData,
+      );
+      expect(
+        next(
+          offline,
+          NetSnapshot(quality: ConnectionQuality.offline, savedAt: at),
+          NoticeKind.offline,
+        ),
+        NoticeKind.offline,
       );
     });
 
@@ -195,6 +231,17 @@ void main() {
       expect(notice, findsNothing);
     });
 
+    testWidgets('offline says how old the saved data on screen is', (
+      tester,
+    ) async {
+      final c = await pump(tester, offline: true);
+      c
+          .read(savedDataProvider.notifier)
+          .served(DateTime.now().subtract(const Duration(hours: 2)));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Showing data saved 2 h ago'), findsOneWidget);
+    });
+
     testWidgets('offline with payments waiting shows the count', (
       tester,
     ) async {
@@ -205,7 +252,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text("You're offline"), findsOneWidget);
-      expect(find.text('2 payments waiting to sync'), findsOneWidget);
+      expect(find.textContaining('2 payments waiting to sync'), findsOneWidget);
     });
 
     testWidgets('coming back online syncs, then says all synced', (

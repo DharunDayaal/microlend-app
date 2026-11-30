@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:micro_lending_app/features/loans/presentation/formatting/payment_flags.dart';
 import 'package:micro_lending_app/l10n/l10n_ext.dart';
 import 'package:micro_lending_app/shared/design_system/styles/spacing_style.dart';
 import 'package:micro_lending_app/shared/widgets/app_button.dart';
@@ -112,6 +113,10 @@ class PaymentRow extends StatelessWidget {
                           AppGap.w8,
                           const Flexible(child: _PastTermChip()),
                         ],
+                        if (p.flags.isNotEmpty) ...[
+                          AppGap.w8,
+                          const Flexible(child: _FlaggedChip()),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 2),
@@ -180,6 +185,24 @@ class _PastTermChip extends StatelessWidget {
       backgroundColor: AppColors.dangerContainer,
       foregroundColor: Colors.white,
       borderColor: Colors.transparent,
+      radius: AppSizes.radiusSm,
+      padding: const EdgeInsets.symmetric(horizontal: AppSizes.sm, vertical: 2),
+      textStyle: Theme.of(context).textTheme.labelSmall,
+    );
+  }
+}
+
+/// The server marked this payment for an admin to check.
+class _FlaggedChip extends StatelessWidget {
+  const _FlaggedChip();
+
+  @override
+  Widget build(BuildContext context) {
+    return AppChip(
+      label: context.l10n.payFlagged,
+      backgroundColor: AppColors.warning.withAlpha(50),
+      foregroundColor: AppColors.warning,
+      borderColor: AppColors.warning.withAlpha(120),
       radius: AppSizes.radiusSm,
       padding: const EdgeInsets.symmetric(horizontal: AppSizes.sm, vertical: 2),
       textStyle: Theme.of(context).textTheme.labelSmall,
@@ -301,6 +324,13 @@ class PaymentDetailsSheet extends StatelessWidget {
               padding: EdgeInsets.zero,
               child: Column(
                 children: [
+                  if (p.flags.isNotEmpty) ...[
+                    _DetailRow(
+                      label: l.payFlagged,
+                      value: paymentFlagsText(l, p.flags),
+                    ),
+                    const _RowDivider(),
+                  ],
                   _DetailRow(
                     label: l.payPaidOn,
                     value: p.paidAt == null

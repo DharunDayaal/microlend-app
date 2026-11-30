@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:micro_lending_app/features/loans/presentation/formatting/payment_flags.dart';
 import 'package:micro_lending_app/l10n/l10n_ext.dart';
 import 'package:micro_lending_app/shared/helpers/snackbar_helper.dart';
 import 'package:micro_lending_app/l10n/l10n_labels.dart';
@@ -524,6 +525,14 @@ class BorrowerTile extends StatelessWidget {
                           AppSnackbar.info(
                             context,
                             context.l10n.paySavedOffline,
+                          );
+                        } else if (payment.flags.isNotEmpty &&
+                            context.mounted) {
+                          AppSnackbar.warning(
+                            context,
+                            context.l10n.payRecordedFlagged(
+                              paymentFlagsText(context.l10n, payment.flags),
+                            ),
                           );
                         }
                         onTrackUpdated(payment);

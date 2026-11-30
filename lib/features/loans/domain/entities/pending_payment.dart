@@ -26,6 +26,11 @@ class PendingPayment {
   /// The server rejected it (4xx). It is kept for review and never retried.
   final String? failure;
 
+  /// It synced, but the server flagged it for review (e.g.
+  /// `WEEK_ALREADY_PAID`). Kept only so the collector sees it; the server
+  /// already counts the money.
+  final List<String> flags;
+
   const PendingPayment({
     required this.key,
     required this.collectorId,
@@ -36,11 +41,33 @@ class PendingPayment {
     required this.collectedAt,
     this.attempts = 0,
     this.failure,
+    this.flags = const [],
   });
 
-  bool get isFailed => failure != null;
+  /// The server's limit on `collected_at` age; older payments are refused.
+  static const syncDeadline = Duration(days: 7);
 
-  PendingPayment copyWith({int? attempts, String? failure}) => PendingPayment(
+  /// Warn this long before [syncDeadline].
+  static const warnBefore = Duration(days: 2);
+
+  bool get isFailed => failure != null;
+  bool get isFlagged => flags.isNotEmpty;
+
+  /// Still to be sent.
+  bool get isWaiting => !isFailed && !isFlagged;
+
+  /// When the server will start refusing it.
+  DateTime get deadline => collectedAt.add(syncDeadline);
+
+  /// Waiting and close to (or past) [deadline].
+  bool isExpiringAt(DateTime now) =>
+      isWaiting && !now.isBefore(deadline.subtract(warnBefore));
+
+  PendingPayment copyWith({
+    int? attempts,
+    String? failure,
+    List<String>? flags,
+  }) => PendingPayment(
     key: key,
     collectorId: collectorId,
     loanId: loanId,
@@ -50,6 +77,7 @@ class PendingPayment {
     collectedAt: collectedAt,
     attempts: attempts ?? this.attempts,
     failure: failure ?? this.failure,
+    flags: flags ?? this.flags,
   );
 
   Map<String, dynamic> toJson() => {
@@ -62,6 +90,7 @@ class PendingPayment {
     'collected_at': collectedAt.toUtc().toIso8601String(),
     'attempts': attempts,
     if (failure != null) 'failure': failure,
+    if (flags.isNotEmpty) 'flags': flags,
   };
 
   factory PendingPayment.fromJson(Map<String, dynamic> json) => PendingPayment(
@@ -74,5 +103,6 @@ class PendingPayment {
     collectedAt: DateTime.parse(json['collected_at'] as String).toLocal(),
     attempts: (json['attempts'] as num? ?? 0).toInt(),
     failure: json['failure'] as String?,
+    flags: [for (final f in json['flags'] as List? ?? const []) f.toString()],
   );
 }

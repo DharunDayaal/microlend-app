@@ -4,48 +4,98 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:micro_lending_app/app/router/router_provider.dart';
 import 'package:micro_lending_app/core/connectivity/connection_monitor.dart';
+import 'package:micro_lending_app/core/network/saved_data.dart';
+import 'package:micro_lending_app/core/utils/formatters/date_formatter.dart';
 import 'package:micro_lending_app/features/loans/data/payment_outbox.dart';
 import 'package:micro_lending_app/features/loans/presentation/widgets/sync_review_sheet.dart';
 import 'package:micro_lending_app/l10n/l10n_ext.dart';
+import 'package:micro_lending_app/l10n/l10n_labels.dart';
 import 'package:micro_lending_app/shared/design_system/constants/colors.dart';
 import 'package:micro_lending_app/shared/design_system/constants/sizes.dart';
 
 /// What the app tells the user about the network, once per change.
-enum NoticeKind { offline, weak, backOnline, syncing, synced, failed }
+enum NoticeKind {
+  offline,
+  weak,
+  backOnline,
+  syncing,
+  synced,
+  failed,
+  flagged,
+  expiring,
+  savedData,
+}
 
-/// The parts of the network and payment queue that notices depend on.
+/// The parts of the network, payment queue and saved data that notices
+/// depend on.
 @immutable
 class NetSnapshot {
   final ConnectionQuality quality;
   final bool syncing;
   final int waiting;
   final int failed;
+  final int flagged;
+
+  /// Waiting payments close to the server's 7-day limit, and the earliest
+  /// of their deadlines.
+  final int expiring;
+  final DateTime? firstDeadline;
+
+  /// When the saved data on screen was saved (null: fresh).
+  final DateTime? savedAt;
 
   const NetSnapshot({
     this.quality = ConnectionQuality.good,
     this.syncing = false,
     this.waiting = 0,
     this.failed = 0,
+    this.flagged = 0,
+    this.expiring = 0,
+    this.firstDeadline,
+    this.savedAt,
   });
 
-  factory NetSnapshot.of(ConnectionQuality q, PaymentOutboxState o) =>
-      NetSnapshot(
-        quality: q,
-        syncing: o.syncing && o.waiting.isNotEmpty,
-        waiting: o.waiting.length,
-        failed: o.failed.length,
-      );
+  factory NetSnapshot.of(
+    ConnectionQuality q,
+    PaymentOutboxState o, {
+    DateTime? savedAt,
+    DateTime? now,
+  }) {
+    final expiring = o.expiringAt(now ?? DateTime.now());
+    return NetSnapshot(
+      quality: q,
+      syncing: o.syncing && o.waiting.isNotEmpty,
+      waiting: o.waiting.length,
+      failed: o.failed.length,
+      flagged: o.flagged.length,
+      expiring: expiring.length,
+      firstDeadline: expiring.isEmpty
+          ? null
+          : expiring
+                .map((p) => p.deadline)
+                .reduce((a, b) => a.isBefore(b) ? a : b),
+      savedAt: savedAt,
+    );
+  }
 }
 
 abstract final class ConnectionNotices {
   /// How long a notice stays before hiding itself. Null: it stays until the
   /// situation changes or the user dismisses it.
   static Duration? lifetime(NoticeKind k) => switch (k) {
-    NoticeKind.weak => const Duration(seconds: 4),
+    NoticeKind.weak || NoticeKind.savedData => const Duration(seconds: 4),
     NoticeKind.backOnline ||
     NoticeKind.synced => const Duration(milliseconds: 2500),
-    NoticeKind.offline || NoticeKind.syncing || NoticeKind.failed => null,
+    NoticeKind.offline ||
+    NoticeKind.syncing ||
+    NoticeKind.failed ||
+    NoticeKind.flagged ||
+    NoticeKind.expiring => null,
   };
+
+  /// Notices with a Review button (they open the review sheet).
+  static bool reviewable(NoticeKind k) =>
+      k == NoticeKind.failed || k == NoticeKind.flagged;
 
   /// The notice to show after [prev] became [next], given what is showing
   /// now ([current]). Returns [current] when nothing worth saying changed,
@@ -55,8 +105,10 @@ abstract final class ConnectionNotices {
     NetSnapshot next,
     NoticeKind? current,
   ) {
-    // most important first
+    // most important first: money that needs attention
     if (next.failed > prev.failed) return NoticeKind.failed;
+    if (next.expiring > prev.expiring) return NoticeKind.expiring;
+    if (next.flagged > prev.flagged) return NoticeKind.flagged;
     if (next.syncing && !prev.syncing) return NoticeKind.syncing;
     if (prev.syncing && !next.syncing) {
       if (next.waiting == 0) return NoticeKind.synced;
@@ -74,7 +126,19 @@ abstract final class ConnectionNotices {
           NoticeKind.backOnline,
       };
     }
-    if (current == NoticeKind.failed && next.failed == 0) return null;
+    // saved data shown on a connection that isn't offline (weak, slow):
+    // offline already says so in its own notice
+    if (next.savedAt != null &&
+        prev.savedAt == null &&
+        next.quality != ConnectionQuality.offline) {
+      return NoticeKind.savedData;
+    }
+    // what a sticky notice was about is gone
+    if ((current == NoticeKind.failed && next.failed == 0) ||
+        (current == NoticeKind.flagged && next.flagged == 0) ||
+        (current == NoticeKind.expiring && next.expiring == 0)) {
+      return null;
+    }
     return current;
   }
 }
@@ -95,14 +159,19 @@ class _ConnectionFrameState extends ConsumerState<ConnectionFrame> {
   NetSnapshot _last = const NetSnapshot();
   Timer? _hide;
 
+  /// The 7-day check depends on the date, so look again on resume.
+  late final AppLifecycleListener _lifecycle;
+
   NetSnapshot _snapshot() => NetSnapshot.of(
     ref.read(connectionProvider),
     ref.read(paymentOutboxProvider),
+    savedAt: ref.read(savedDataProvider),
   );
 
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _onChange);
     _last = _snapshot();
     // something already worth saying at start (good: nothing)
     _show(ConnectionNotices.next(const NetSnapshot(), _last, null));
@@ -110,6 +179,7 @@ class _ConnectionFrameState extends ConsumerState<ConnectionFrame> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _hide?.cancel();
     super.dispose();
   }
@@ -150,6 +220,7 @@ class _ConnectionFrameState extends ConsumerState<ConnectionFrame> {
   Widget build(BuildContext context) {
     ref.listen(connectionProvider, (_, _) => _onChange());
     ref.listen(paymentOutboxProvider, (_, _) => _onChange());
+    ref.listen(savedDataProvider, (_, _) => _onChange());
     final top = MediaQuery.paddingOf(context).top;
     final notice = _notice;
 
@@ -182,8 +253,7 @@ class _ConnectionFrameState extends ConsumerState<ConnectionFrame> {
                   : ConnectionNotice(
                       key: ValueKey(notice),
                       kind: notice,
-                      waiting: _last.waiting,
-                      failed: _last.failed,
+                      snapshot: _last,
                       onDismiss: () => _show(null),
                       onReview: _review,
                     ),
@@ -199,16 +269,14 @@ class _ConnectionFrameState extends ConsumerState<ConnectionFrame> {
 /// or a close button. Swipe up to dismiss.
 class ConnectionNotice extends StatelessWidget {
   final NoticeKind kind;
-  final int waiting;
-  final int failed;
+  final NetSnapshot snapshot;
   final VoidCallback onDismiss;
   final VoidCallback onReview;
 
   const ConnectionNotice({
     super.key,
     required this.kind,
-    required this.waiting,
-    required this.failed,
+    required this.snapshot,
     required this.onDismiss,
     required this.onReview,
   });
@@ -217,6 +285,11 @@ class ConnectionNotice extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final text = Theme.of(context).textTheme;
+    final waiting = snapshot.waiting;
+    final savedAt = snapshot.savedAt;
+    final saved = savedAt == null
+        ? null
+        : l.netSavedAgo(agoText(context, savedAt));
 
     final (
       Color color,
@@ -228,7 +301,10 @@ class ConnectionNotice extends StatelessWidget {
         AppColors.progressDanger,
         Icons.cloud_off_rounded,
         l.netOfflineTitle,
-        waiting > 0 ? l.syncWaiting(waiting) : l.netOfflineBody,
+        [
+          saved ?? l.netOfflineBody,
+          if (waiting > 0) l.syncWaiting(waiting),
+        ].join(' · '),
       ),
       NoticeKind.weak => (
         AppColors.warning,
@@ -257,8 +333,28 @@ class ConnectionNotice extends StatelessWidget {
       NoticeKind.failed => (
         AppColors.progressDanger,
         Icons.error_outline_rounded,
-        l.syncFailed(failed),
+        l.syncFailed(snapshot.failed),
         l.syncFailedTitle,
+      ),
+      NoticeKind.flagged => (
+        AppColors.warning,
+        Icons.flag_outlined,
+        l.syncFlaggedTitle(snapshot.flagged),
+        l.syncFlaggedHelp,
+      ),
+      NoticeKind.expiring => (
+        AppColors.warning,
+        Icons.schedule_rounded,
+        l.syncExpiringTitle(snapshot.expiring),
+        l.syncExpiringBody(
+          DateFormatter.date(snapshot.firstDeadline ?? DateTime.now()),
+        ),
+      ),
+      NoticeKind.savedData => (
+        AppColors.stepCurrentLabel,
+        Icons.history_rounded,
+        saved ?? l.netWeak,
+        l.netWeakBody,
       ),
     };
 
@@ -337,7 +433,7 @@ class ConnectionNotice extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (kind == NoticeKind.failed)
+                  if (ConnectionNotices.reviewable(kind))
                     TextButton(
                       onPressed: onReview,
                       style: TextButton.styleFrom(foregroundColor: color),

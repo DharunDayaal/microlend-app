@@ -3434,14 +3434,6 @@
   },
   "trackerClosedNoPayments": "No more payments can be recorded on this loan.",
   "expStorageDenied": "Allow storage access to save files to Lending Docs.",
-  "expSavedTo": "Saved to {folder}",
-  "@expSavedTo": {
-    "placeholders": {
-      "folder": {
-        "type": "String"
-      }
-    }
-  },
   "paySavedOffline": "No connection. Payment saved on this phone and will sync automatically.",
   "syncWaiting": "{count, plural, =1{1 payment waiting to sync} other{{count} payments waiting to sync}}",
   "@syncWaiting": {
@@ -3512,5 +3504,73 @@
   "netWeakBody": "Pages may load slowly.",
   "netBackOnline": "Back online",
   "netSynced": "All payments synced",
-  "netDismiss": "Dismiss"
+  "netDismiss": "Dismiss",
+  "flagWeekAlreadyPaid": "This week was already fully paid",
+  "flagOtherCollector": "Another collector also collected for this week",
+  "flagOther": "Flagged by the server ({code})",
+  "@flagOther": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "payRecordedFlagged": "Payment recorded, flagged for admin review: {reason}",
+  "@payRecordedFlagged": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "payFlagged": "Flagged",
+  "syncFlaggedTitle": "{count, plural, =1{1 synced payment was flagged} other{{count} synced payments were flagged}}",
+  "@syncFlaggedTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncFlaggedSection": "Recorded, flagged for review",
+  "syncFlaggedHelp": "The server saved these but marked them for an admin to check.",
+  "syncRejectedSection": "Not recorded",
+  "syncOk": "OK",
+  "syncNothingToReview": "Nothing to review.",
+  "syncExpiringTitle": "{count, plural, =1{1 payment must sync soon} other{{count} payments must sync soon}}",
+  "@syncExpiringTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncExpiringBody": "Connect to the internet by {date}, or the server will refuse them.",
+  "@syncExpiringBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "netSavedAgo": "Showing data saved {ago}",
+  "@netSavedAgo": {
+    "placeholders": {
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
+  "expSavedCopyTo": "Saved a copy to {folder}",
+  "@expSavedCopyTo": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "expStorageBlockedTitle": "Allow storage access",
+  "expStorageBlockedBody": "Saving a copy to Downloads needs storage access, which is turned off for this app. Turn it on under Permissions in Settings.",
+  "expOpenSettings": "Open settings",
+  "expSaveCopyFailed": "Could not save a copy to Downloads. Try again."
 }

@@ -140,6 +140,9 @@ class PaymentModel {
   final String collectedByAdminId;
   final int weekNumber;
 
+  /// Server review flags (e.g. `WEEK_ALREADY_PAID`); empty for most.
+  final List<String> flags;
+
   const PaymentModel({
     required this.id,
     required this.trackId,
@@ -148,5 +151,6 @@ class PaymentModel {
     required this.paidAt,
     required this.collectedByAdminId,
     required this.weekNumber,
+    this.flags = const [],
   });
 }

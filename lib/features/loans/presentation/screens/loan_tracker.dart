@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:micro_lending_app/features/loans/presentation/formatting/payment_flags.dart';
 import 'package:micro_lending_app/l10n/l10n_ext.dart';
 import 'package:micro_lending_app/shared/design_system/styles/spacing_style.dart';
 import 'package:micro_lending_app/shared/widgets/app_button.dart';
@@ -53,6 +54,13 @@ class _LoanTrackerScreenState extends ConsumerState<LoanTrackerScreen> {
     if (mounted) {
       if (result.isQueued) {
         AppSnackbar.info(context, context.l10n.paySavedOffline);
+      } else if (result.flags.isNotEmpty) {
+        AppSnackbar.warning(
+          context,
+          context.l10n.payRecordedFlagged(
+            paymentFlagsText(context.l10n, result.flags),
+          ),
+        );
       } else {
         AppSnackbar.success(context, context.l10n.trackerPaymentSuccess);
       }

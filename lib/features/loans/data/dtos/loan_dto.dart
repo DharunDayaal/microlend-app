@@ -117,6 +117,7 @@ abstract final class PaymentDto {
       paidAt: DateFormatter.parse(json['paid_at']),
       collectedByAdminId: json['collected_by_admin_id']?.toString() ?? '',
       weekNumber: CurrencyFormatter.toNum(json['week_number']).toInt(),
+      flags: [for (final f in json['flags'] as List? ?? const []) f.toString()],
     );
   }
 }

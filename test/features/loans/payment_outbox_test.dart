@@ -16,6 +16,9 @@ import 'offline_fakes.dart';
 class _Repo extends FakeLoanRepository {
   final List<Object?> outcomes;
   final calls = <({String loan, int week, String key, DateTime at})>[];
+
+  /// Flags the next successful answer carries.
+  List<String> flagsNext = const [];
   _Repo([List<Object?>? outcomes]) : outcomes = outcomes ?? [];
 
   @override
@@ -34,10 +37,13 @@ class _Repo extends FakeLoanRepository {
     ));
     final next = outcomes.isEmpty ? null : outcomes.removeAt(0);
     if (next is ApiException) throw next;
+    final flags = flagsNext;
+    flagsNext = const [];
     return PaymentResultModel(
       track: track(weekNumber),
       loanStatus: 'ACTIVE',
       loanOutstandingAfter: 900,
+      flags: flags,
     );
   }
 }
@@ -224,5 +230,59 @@ void main() {
     expect(back.collectedAt, p.collectedAt);
     expect(back.attempts, 2);
     expect(back.failure, 'nope');
+  });
+
+  test('synced but flagged in the background: kept for review, not counted '
+      'twice on the loan', () async {
+    final repo = _Repo([]);
+    final store = MemoryOutboxStore([saved('a')]);
+    final c = await offlineContainer(repo: repo, store: store, offline: true);
+    repo.flagsNext = ['WEEK_ALREADY_PAID'];
+    goOnline(c);
+    await drainMicrotasks();
+
+    final s = c.read(paymentOutboxProvider);
+    expect(s.flagged.single.flags, ['WEEK_ALREADY_PAID']);
+    expect(s.waiting, isEmpty); // not sent again, not overlaid
+    await c.read(paymentOutboxProvider.notifier).dismiss('a');
+    expect(store.saved, isEmpty);
+  });
+
+  test('payments near the 7-day limit are listed as expiring', () async {
+    final now = DateTime(2026, 11, 25, 12);
+    PendingPayment at(String k, int daysAgo) => PendingPayment(
+      key: k,
+      collectorId: 'u1',
+      loanId: 'l1',
+      weekNumber: 1,
+      amount: 100,
+      weekTarget: 100,
+      collectedAt: now.subtract(Duration(days: daysAgo)),
+    );
+    final store = MemoryOutboxStore([
+      at('fresh', 1),
+      at('old', 5),
+      at('older', 6),
+    ]);
+    final c = await offlineContainer(
+      repo: _Repo(),
+      store: store,
+      offline: true,
+    );
+    final expiring = c.read(paymentOutboxProvider).expiringAt(now);
+    expect(expiring.map((p) => p.key), ['old', 'older']);
+    expect(expiring.first.deadline, now.add(const Duration(days: 2)));
+  });
+
+  test('reloading from disk picks up what background sync did', () async {
+    final store = MemoryOutboxStore([saved('a'), saved('b')]);
+    final c = await offlineContainer(
+      repo: _Repo(),
+      store: store,
+      offline: true,
+    );
+    store.saved = [saved('b')]; // background sent "a"
+    await c.read(paymentOutboxProvider.notifier).reloadFromDisk();
+    expect(c.read(paymentOutboxProvider).waiting.map((p) => p.key), ['b']);
   });
 }

@@ -16,6 +16,17 @@
 	<string>6.0</string>
 	<!-- Shows the app's Documents folder (Lending Docs) in the Files app,
 	     under On My iPhone > Thavanai. -->
+	<!-- Lets iOS run the payment sync (com.thavanai.paymentSync) in the
+	     background, when it decides to. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+		<string>processing</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.thavanai.paymentSync</string>
+	</array>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>

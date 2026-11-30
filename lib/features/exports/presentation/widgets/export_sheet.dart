@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:micro_lending_app/shared/helpers/dialog_helper.dart';
 import 'package:micro_lending_app/l10n/l10n_ext.dart';
 import 'package:micro_lending_app/l10n/l10n_labels.dart';
 import 'package:micro_lending_app/shared/design_system/styles/spacing_style.dart';
@@ -442,10 +443,22 @@ class _ExportSheetState extends ConsumerState<ExportSheet> {
     try {
       final savedIn = await _t.use(j, share: share);
       if (savedIn != null && mounted) {
-        AppSnackbar.success(context, context.l10n.expSavedTo(savedIn));
+        AppSnackbar.success(context, context.l10n.expSavedCopyTo(savedIn));
       }
     } on ApiException catch (e) {
-      if (mounted) AppSnackbar.error(context, e.message);
+      if (!mounted) return;
+      if (e.code == 'STORAGE_BLOCKED') {
+        // "Don't ask again" was chosen: only Settings can allow it now
+        final go = await DialogHelper.confirm(
+          context,
+          title: context.l10n.expStorageBlockedTitle,
+          message: e.message,
+          confirmText: context.l10n.expOpenSettings,
+        );
+        if (go) await _t.openStorageSettings();
+      } else {
+        AppSnackbar.error(context, e.message);
+      }
     } catch (_) {
       if (mounted) AppSnackbar.error(context, context.l10n.expCouldNotOpen);
     }

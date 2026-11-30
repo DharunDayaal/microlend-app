@@ -9,21 +9,30 @@
          no prompt, no Play declaration. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
 
-    <!-- Saving exports to Download/Lending Docs. Only Android 9 and 10 need
-         it; from Android 11 an app may add files to Download without any
-         permission. -->
+    <!-- Share saves a copy to Download/Lending Docs. Android 10 and newer
+         use MediaStore, which needs no permission; only Android 9 and
+         older need this. -->
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-        android:maxSdkVersion="29"/>
+        android:maxSdkVersion="28"/>
 
-    <!-- open_filex adds these for opening photos, videos and audio. Exports
-         are only Excel, CSV and PDF, so they are never used; removing them
-         avoids Google Play's photo/video permission declaration. Its
-         READ_EXTERNAL_STORAGE (Android 12 and older) stays: it is needed to
-         open files in Download there. -->
+    <!-- open_filex adds these for opening photos, videos, audio and shared
+         storage. Exports are Excel, CSV or PDF kept in the app's private
+         folder, which needs none of them; removing them also avoids Google
+         Play's photo/video permission declaration. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove"/>
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove"/>
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove"/>
+
+    <!-- workmanager adds these for expedited and long-running foreground
+         work (with a notification). Payment sync is a normal background
+         task, so they're never used. WAKE_LOCK and RECEIVE_BOOT_COMPLETED
+         stay: WorkManager needs them to run tasks and keep them after a
+         reboot. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SHORT_SERVICE" tools:node="remove"/>
 
     <queries>
         <intent>
@@ -35,9 +44,11 @@
         android:label="Thavanai"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:requestLegacyExternalStorage="true">
-        <!-- requestLegacyExternalStorage: lets Android 10 write to the public
-             Download folder by path; ignored on Android 11 and later. -->
+        android:allowBackup="false"
+        android:fullBackupContent="false">
+        <!-- allowBackup off: the payment queue and saved data are encrypted
+             with a key that never leaves this phone, so a cloud restore
+             couldn't open them, and borrower data shouldn't go to backups. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

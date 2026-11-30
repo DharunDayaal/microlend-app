@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:micro_lending_app/core/connectivity/connection_monitor.dart';
 import 'package:micro_lending_app/core/logging/app_logger.dart';
 import 'package:micro_lending_app/core/network/api_exception.dart';
+import 'package:micro_lending_app/core/storage/storage_providers.dart';
 import 'package:micro_lending_app/core/utils/uuid.dart';
 import 'package:micro_lending_app/features/loans/data/file_payment_outbox_store.dart';
 import 'package:micro_lending_app/features/loans/data/loan_providers.dart';
@@ -18,7 +19,7 @@ import 'package:micro_lending_app/shared/session/session_controller.dart';
 
 /// Override in tests with an in-memory store.
 final paymentOutboxStoreProvider = Provider<PaymentOutboxStore>(
-  (ref) => FilePaymentOutboxStore(),
+  (ref) => FilePaymentOutboxStore(ref.watch(dataCipherProvider)),
 );
 
 /// Payments saved on this phone that the server hasn't confirmed, and the
@@ -59,7 +60,19 @@ class PaymentOutboxState {
   /// Still to be sent.
   List<PendingPayment> get waiting => [
     for (final p in mine)
-      if (!p.isFailed) p,
+      if (p.isWaiting) p,
+  ];
+
+  /// Synced, but flagged by the server; shown for review until dismissed.
+  List<PendingPayment> get flagged => [
+    for (final p in mine)
+      if (p.isFlagged) p,
+  ];
+
+  /// Waiting and within [PendingPayment.warnBefore] of the server's limit.
+  List<PendingPayment> expiringAt(DateTime now) => [
+    for (final p in waiting)
+      if (p.isExpiringAt(now)) p,
   ];
 
   /// Rejected by the server; shown for review until dismissed.
@@ -263,13 +276,30 @@ class PaymentOutbox extends Notifier<PaymentOutboxState> {
     _running = null;
   });
 
-  /// Forgets a payment the server rejected.
+  /// Forgets a payment the server rejected or flagged (after review).
   Future<void> dismiss(String key) => _save([
     for (final p in state.all)
-      if (!(p.key == key && p.isFailed)) p,
+      if (!(p.key == key && !p.isWaiting)) p,
   ]);
 
+  /// Reads the queue from disk again (background sync may have sent or
+  /// changed payments while the app was away). Call on resume.
+  Future<void> reloadFromDisk() async {
+    await _ready;
+    await _saving;
+    if (_running != null) return; // a sync is using the list; it saves later
+    try {
+      final saved = await ref.read(paymentOutboxStoreProvider).read();
+      if (!ref.mounted) return;
+      state = state.copyWith(all: List.unmodifiable(saved));
+    } catch (e, st) {
+      AppLogger.error('Could not reload payment queue', error: e, stack: st);
+    }
+  }
+
   /// Worth trying again later: no answer, server trouble, or signed out.
+  static bool isRetryable(ApiException e) => _retryable(e);
+
   static bool _retryable(ApiException e) {
     final code = e.statusCode;
     return code == null || code >= 500 || const {401, 408, 429}.contains(code);
@@ -290,6 +320,7 @@ class PaymentOutbox extends Notifier<PaymentOutboxState> {
         if (next == null) break;
 
         String? rejection;
+        var flags = const <String>[];
         try {
           final res = await ref
               .read(loanRepositoryProvider)
@@ -302,10 +333,11 @@ class PaymentOutbox extends Notifier<PaymentOutboxState> {
               );
           if (!ref.mounted) return;
           _failures = 0;
-          if (res.flags.isNotEmpty) {
-            AppLogger.warning('Payment flagged: ${res.flags}', tag: 'SYNC');
+          if (next.key == _foreground) {
+            _results[next.key] = res; // the sheet shows any flags itself
+          } else {
+            flags = res.flags; // kept so the collector sees them
           }
-          if (next.key == _foreground) _results[next.key] = res;
         } on ApiException catch (e) {
           if (!ref.mounted) return;
           if (_retryable(e)) {
@@ -330,7 +362,9 @@ class PaymentOutbox extends Notifier<PaymentOutboxState> {
             if (p.key != next.key)
               p
             else if (rejection != null)
-              p.copyWith(failure: rejection),
+              p.copyWith(failure: rejection)
+            else if (flags.isNotEmpty)
+              p.copyWith(flags: flags),
         ]);
       }
     } finally {

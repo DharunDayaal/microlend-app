@@ -92,8 +92,24 @@ class FakeExportFiles implements ExportFiles {
   bool exists(String path) => present.contains(path);
   @override
   Future<void> open(String path) async => actions.add('open $path');
+
+  /// What Share answers: where the copy went, or this error.
+  String shareResult = 'Download/Lending Docs/2026-11-25/a.xlsx';
+  ApiException? shareFail;
+  bool deleted = false;
+
   @override
-  Future<void> share(String path) async => actions.add('share $path');
+  Future<String> share(String path) async {
+    actions.add('share $path');
+    if (shareFail != null) throw shareFail!;
+    return shareResult;
+  }
+
+  @override
+  Future<void> openStorageSettings() async => actions.add('settings');
+
+  @override
+  Future<void> deleteAll() async => deleted = true;
 }
 
 void main() {
@@ -180,31 +196,57 @@ void main() {
   );
 
   group('download', () {
-    test('a denied storage permission is explained, translated', () async {
+    test('Share saves a copy and says where; Open says nothing', () async {
       repo.answers['j1'] = [done];
-      files.fail = const ApiException(message: 'x', code: 'STORAGE_DENIED');
-      await expectLater(
-        ctrl().download(done),
-        throwsA(
-          isA<ApiException>().having(
-            (e) => e.message,
-            'message',
-            'Allow storage access to save files to Lending Docs.',
-          ),
-        ),
+      expect(await ctrl().use(done, share: false), isNull);
+      expect(
+        await ctrl().use(done, share: true),
+        'Download/Lending Docs/2026-11-25',
       );
+      expect(files.downloads, 1); // the private copy is reused
     });
 
     test(
-      'use tells where a new download was saved, only the first time',
+      'a refused storage permission on Share is explained, translated',
       () async {
         repo.answers['j1'] = [done];
-        files.savePath = '/storage/Download/Lending Docs/2026-11-24/a.xlsx';
-        expect(await ctrl().use(done, share: false), 'Lending Docs/2026-11-24');
-        expect(await ctrl().use(done, share: false), isNull); // already saved
-        expect(files.downloads, 1);
+        files.shareFail = const ApiException(
+          message: 'x',
+          code: 'STORAGE_DENIED',
+        );
+        await expectLater(
+          ctrl().use(done, share: true),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => e.message,
+              'message',
+              'Allow storage access to save files to Lending Docs.',
+            ),
+          ),
+        );
+
+        // "Don't ask again": the code stays so the screen can offer Settings
+        files.shareFail = const ApiException(
+          message: 'x',
+          code: 'STORAGE_BLOCKED',
+        );
+        await expectLater(
+          ctrl().use(done, share: true),
+          throwsA(
+            isA<ApiException>()
+                .having((e) => e.code, 'code', 'STORAGE_BLOCKED')
+                .having((e) => e.message, 'message', contains('Settings')),
+          ),
+        );
+        await ctrl().openStorageSettings();
+        expect(files.actions.last, 'settings');
       },
     );
+
+    test('signing out deletes the downloaded files', () {
+      ctrl().clear();
+      expect(files.deleted, true);
+    });
 
     test('an expired or unfinished file explains why, translated', () async {
       repo.answers['j1'] = [

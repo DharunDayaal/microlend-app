@@ -1,6 +1,7 @@
 import Flutter
 import Network
 import UIKit
+import workmanager_apple
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -11,6 +12,12 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // Background payment sync: the background engine needs the plugins
+    // (secure storage, files) and iOS needs the task registered at launch.
+    WorkmanagerPlugin.setPluginRegistrantCallback { registry in
+      GeneratedPluginRegistrant.register(with: registry)
+    }
+    WorkmanagerPlugin.registerBGProcessingTask(withIdentifier: "com.thavanai.paymentSync")
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 

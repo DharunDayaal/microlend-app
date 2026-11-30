@@ -5,11 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:micro_lending_app/app/app.dart';
 import 'package:micro_lending_app/app/app_overrides.dart';
+import 'package:micro_lending_app/app/background_tasks.dart';
 import 'package:micro_lending_app/core/device/device_utils.dart';
 import 'package:micro_lending_app/core/logging/app_logger.dart';
 import 'package:micro_lending_app/core/connectivity/connection_monitor.dart';
 import 'package:micro_lending_app/core/network/api_client.dart';
 import 'package:micro_lending_app/core/network/response_cache.dart';
+import 'package:micro_lending_app/core/network/saved_data.dart';
+import 'package:micro_lending_app/core/storage/storage_providers.dart';
+import 'package:micro_lending_app/features/loans/data/background_payment_sync.dart';
 import 'package:micro_lending_app/features/loans/data/payment_outbox.dart';
 import 'package:micro_lending_app/shared/session/session_state.dart';
 import 'package:micro_lending_app/features/profile/data/profile_providers.dart';
@@ -35,8 +39,14 @@ void _startOffline(ProviderContainer container) {
     }
   };
 
-  final cache = FileResponseCache();
+  final cache = FileResponseCache(container.read(dataCipherProvider));
   api.cache = cache;
+  api.connection = () => switch (container.read(connectionProvider)) {
+    ConnectionQuality.good => ConnectionHint.good,
+    ConnectionQuality.weak => ConnectionHint.weak,
+    ConnectionQuality.offline => ConnectionHint.offline,
+  };
+  api.onServed = container.read(savedDataProvider.notifier).served;
   // nothing from this account may stay on the phone after logout
   container.listen(sessionProvider.select((s) => s.status), (_, status) {
     if (status == AuthStatus.signedOut) unawaited(cache.clear());
@@ -46,12 +56,40 @@ void _startOffline(ProviderContainer container) {
   monitor.start(); // listens to the phone's network; no check if all is well
 
   _lifecycle?.dispose(); // only one listener, even after a hot restart
+  // While the app is open it syncs payments itself; the background task
+  // (backgroundDispatcher) only runs while it's closed.
+  const mark = ForegroundMark();
+  Timer? markRefresh;
+  void markOpen() {
+    unawaited(mark.set());
+    markRefresh?.cancel();
+    markRefresh = Timer.periodic(
+      const Duration(minutes: 5),
+      (_) => unawaited(mark.set()),
+    );
+  }
+
+  markOpen();
+  unawaited(initBackgroundTasks());
+
   _lifecycle = AppLifecycleListener(
-    onResume: () {
+    onResume: () async {
+      markOpen();
       monitor.start(); // re-checks only if we were offline
-      unawaited(container.read(paymentOutboxProvider.notifier).syncNow());
+      final outbox = container.read(paymentOutboxProvider.notifier);
+      // background sync may have sent or changed payments meanwhile
+      await outbox.reloadFromDisk();
+      unawaited(outbox.syncNow());
     },
-    onPause: monitor.pause,
+    onPause: () {
+      monitor.pause();
+      markRefresh?.cancel();
+      unawaited(mark.clear());
+      // anything still waiting is sent from the background
+      if (container.read(paymentOutboxProvider).waiting.isNotEmpty) {
+        unawaited(schedulePaymentSync());
+      }
+    },
   );
 }
 

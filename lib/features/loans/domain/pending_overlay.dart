@@ -14,7 +14,7 @@ abstract final class PendingOverlay {
     bool withTracks = true,
   }) {
     final mine =
-        pending.where((p) => p.loanId == loan.id && !p.isFailed).toList()
+        pending.where((p) => p.loanId == loan.id && p.isWaiting).toList()
           ..sort((a, b) => a.collectedAt.compareTo(b.collectedAt));
     if (mine.isEmpty) return loan;
 

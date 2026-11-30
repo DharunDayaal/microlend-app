@@ -9,6 +9,10 @@ import 'package:micro_lending_app/core/network/api_log_interceptor.dart';
 import 'package:micro_lending_app/core/network/auth_interceptor.dart';
 import 'package:micro_lending_app/core/network/response_cache.dart';
 
+/// What the client needs to know about the connection (kept here so core
+/// networking doesn't depend on the connection monitor).
+enum ConnectionHint { good, weak, offline }
+
 class ApiClient {
   ApiClient._() {
     final options = BaseOptions(
@@ -60,26 +64,74 @@ class ApiClient {
   Options _opts(bool auth, [Map<String, String>? headers]) =>
       Options(extra: {kSkipAuth: !auth}, headers: headers);
 
-  /// When the network fails (no connection or timeout), returns the last
-  /// saved answer for the same request if there is one.
+  /// On a weak connection, how long a GET may take before the saved answer
+  /// is shown instead (the request keeps going and refreshes it).
+  Duration weakFallbackAfter = const Duration(seconds: 6);
+
+  /// Set in bootstrap: how the connection looks right now. Null: assume good.
+  ConnectionHint Function()? connection;
+
+  /// Set in bootstrap: a saved answer was shown instead of a fresh one
+  /// ([savedAt] is when it was saved), or a fresh one arrived (null).
+  void Function(DateTime? savedAt)? onServed;
+
+  /// Signed-in GETs use the saved answer when the server can't be reached:
+  /// - offline: straight away, without trying the network;
+  /// - weak: if the server takes longer than [weakFallbackAfter];
+  /// - otherwise: when the request fails for network reasons.
+  /// Server errors (4xx/5xx) always come through.
   Future<dynamic> get(
     String path, {
     Map<String, dynamic>? query,
     bool auth = true,
   }) async {
+    Future<dynamic> fetch() => _send(
+      () => _dio.get(path, queryParameters: query, options: _opts(auth)),
+    );
+
     final store = auth ? cache : null; // only signed-in data is kept
+    if (store == null) return fetch();
     final key = cacheKey(path, query);
-    try {
-      final data = await _send(
-        () => _dio.get(path, queryParameters: query, options: _opts(auth)),
-      );
-      if (store != null) unawaited(store.write(key, data));
+    final hint = connection?.call() ?? ConnectionHint.good;
+
+    dynamic useSaved(SavedAnswer s) {
+      onServed?.call(s.savedAt);
+      return s.data;
+    }
+
+    if (hint == ConnectionHint.offline) {
+      final saved = await store.read(key);
+      if (saved != null) return useSaved(saved);
+    }
+
+    final network = fetch().then((data) {
+      unawaited(store.write(key, data));
+      onServed?.call(null);
       return data;
+    });
+
+    if (hint == ConnectionHint.weak) {
+      final saved = await store.read(key);
+      if (saved != null) {
+        try {
+          return await network.timeout(weakFallbackAfter);
+        } on TimeoutException {
+          network.ignore(); // still saves the answer when it arrives
+          return useSaved(saved);
+        } on ApiException catch (e) {
+          if (!e.isNetworkError) rethrow;
+          return useSaved(saved);
+        }
+      }
+    }
+
+    try {
+      return await network;
     } on ApiException catch (e) {
-      if (store == null || !e.isNetworkError) rethrow;
+      if (!e.isNetworkError) rethrow;
       final saved = await store.read(key);
       if (saved == null) rethrow;
-      return saved;
+      return useSaved(saved);
     }
   }
 

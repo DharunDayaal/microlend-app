@@ -4690,11 +4690,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Allow storage access to save files to Lending Docs.';
 
   @override
-  String expSavedTo(String folder) {
-    return 'Saved to $folder';
-  }
-
-  @override
   String get paySavedOffline =>
       'No connection. Payment saved on this phone and will sync automatically.';
 
@@ -4803,4 +4798,91 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get netDismiss => 'Dismiss';
+
+  @override
+  String get flagWeekAlreadyPaid => 'This week was already fully paid';
+
+  @override
+  String get flagOtherCollector =>
+      'Another collector also collected for this week';
+
+  @override
+  String flagOther(String code) {
+    return 'Flagged by the server ($code)';
+  }
+
+  @override
+  String payRecordedFlagged(String reason) {
+    return 'Payment recorded, flagged for admin review: $reason';
+  }
+
+  @override
+  String get payFlagged => 'Flagged';
+
+  @override
+  String syncFlaggedTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count synced payments were flagged',
+      one: '1 synced payment was flagged',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncFlaggedSection => 'Recorded, flagged for review';
+
+  @override
+  String get syncFlaggedHelp =>
+      'The server saved these but marked them for an admin to check.';
+
+  @override
+  String get syncRejectedSection => 'Not recorded';
+
+  @override
+  String get syncOk => 'OK';
+
+  @override
+  String get syncNothingToReview => 'Nothing to review.';
+
+  @override
+  String syncExpiringTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments must sync soon',
+      one: '1 payment must sync soon',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncExpiringBody(String date) {
+    return 'Connect to the internet by $date, or the server will refuse them.';
+  }
+
+  @override
+  String netSavedAgo(String ago) {
+    return 'Showing data saved $ago';
+  }
+
+  @override
+  String expSavedCopyTo(String folder) {
+    return 'Saved a copy to $folder';
+  }
+
+  @override
+  String get expStorageBlockedTitle => 'Allow storage access';
+
+  @override
+  String get expStorageBlockedBody =>
+      'Saving a copy to Downloads needs storage access, which is turned off for this app. Turn it on under Permissions in Settings.';
+
+  @override
+  String get expOpenSettings => 'Open settings';
+
+  @override
+  String get expSaveCopyFailed =>
+      'Could not save a copy to Downloads. Try again.';
 }

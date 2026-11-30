@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
+import 'package:micro_lending_app/core/logging/app_logger.dart';
 import 'package:micro_lending_app/core/network/api_exception.dart';
 import 'package:micro_lending_app/features/exports/data/export_folder.dart';
 import 'package:micro_lending_app/features/exports/domain/export_files.dart';
@@ -9,20 +10,23 @@ import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// [ExportFiles] on a real phone. Files are saved to
-/// `Lending Docs/<day>/` ([ExportFolder]), then opened or shared.
+/// [ExportFiles] on a real phone.
+///
+/// - Download: `Lending Docs/<day>/` inside the app's private support folder
+///   (other apps can't see it; removed on uninstall and on sign-out).
+/// - Share: a copy goes to `Download/Lending Docs/<day>/` (Android, through
+///   MediaStore; see MainActivity.kt) or the app's Files folder (iOS), then
+///   the share sheet opens.
 class DeviceExportFiles implements ExportFiles {
-  /// [baseDir] and [now] are for tests.
-  DeviceExportFiles({
-    Future<String> Function()? baseDir,
-    DateTime Function()? now,
-  }) : _baseOverride = baseDir,
-       _now = now ?? DateTime.now;
+  /// [privateDir], [publicDir] and [now] are for tests.
+  DeviceExportFiles({this.privateDir, this.publicDir, DateTime Function()? now})
+    : _now = now ?? DateTime.now;
 
-  final Future<String> Function()? _baseOverride;
+  /// Test overrides for the private and the shared folder.
+  final Future<String> Function()? privateDir;
+  final Future<String> Function()? publicDir;
   final DateTime Function() _now;
 
-  /// Native side: android/app/src/main/kotlin/.../MainActivity.kt
   static const _storage = MethodChannel('thavanai/storage');
 
   // No auth interceptor on purpose: the signed link must not carry our token.
@@ -33,23 +37,8 @@ class DeviceExportFiles implements ExportFiles {
     ),
   );
 
-  /// Download (Android) or Documents (iOS and others).
-  Future<String> _base() async {
-    final override = _baseOverride;
-    if (override != null) return override();
-    if (Platform.isAndroid) {
-      final ok = await _storage.invokeMethod<bool>('ensureWriteAccess');
-      if (ok != true) {
-        throw const ApiException(
-          message: 'Storage permission is needed to save files.',
-          code: 'STORAGE_DENIED',
-        );
-      }
-      final dir = await _storage.invokeMethod<String>('downloadsDir');
-      if (dir != null && dir.isNotEmpty) return dir;
-    }
-    return (await getApplicationDocumentsDirectory()).path;
-  }
+  Future<String> _private() async =>
+      await privateDir?.call() ?? (await getApplicationSupportDirectory()).path;
 
   @override
   Future<String> download(
@@ -57,7 +46,7 @@ class DeviceExportFiles implements ExportFiles {
     String fileName, {
     void Function(double? progress)? onProgress,
   }) async {
-    final dir = Directory(ExportFolder.dayPath(await _base(), _now()));
+    final dir = Directory(ExportFolder.dayPath(await _private(), _now()));
     await dir.create(recursive: true);
     final path = ExportFolder.uniquePath(
       dir.path,
@@ -65,7 +54,7 @@ class DeviceExportFiles implements ExportFiles {
     );
 
     // written under a temporary name, so a half-finished download never
-    // shows up in Lending Docs as a real file
+    // shows up as a real file
     final part = File('$path.part');
     try {
       await _dio.download(
@@ -91,20 +80,12 @@ class DeviceExportFiles implements ExportFiles {
       );
     }
     await part.rename(path);
-
-    if (Platform.isAndroid && _baseOverride == null) {
-      try {
-        await _storage.invokeMethod<void>('scan', {'path': path});
-      } on PlatformException {
-        // only affects how fast it appears in the Files app
-      }
-    }
     return path;
   }
 
-  static Future<void> _delete(File f) async {
+  static Future<void> _delete(FileSystemEntity f) async {
     try {
-      if (await f.exists()) await f.delete();
+      if (await f.exists()) await f.delete(recursive: true);
     } on FileSystemException {
       // nothing to clean up
     }
@@ -120,6 +101,81 @@ class DeviceExportFiles implements ExportFiles {
   }
 
   @override
-  Future<void> share(String path) =>
-      SharePlus.instance.share(ShareParams(files: [XFile(path)]));
+  Future<String> share(String path) async {
+    final saved = await saveCopy(path);
+    await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
+    return saved;
+  }
+
+  /// The copy that Share leaves on the phone. The day folder is the one the
+  /// file was downloaded on.
+  Future<String> saveCopy(String path) async {
+    final file = File(path);
+    final day = file.parent.uri.pathSegments.where((s) => s.isNotEmpty).last;
+    final name = file.uri.pathSegments.last;
+    final folder = '${ExportFolder.rootName}/$day';
+
+    final publicDir = this.publicDir;
+    if (publicDir != null || !Platform.isAndroid) {
+      // iOS (and tests): the app's Documents folder, shown in the Files app
+      final base =
+          await publicDir?.call() ??
+          (await getApplicationDocumentsDirectory()).path;
+      final dir = Directory('$base/$folder');
+      await dir.create(recursive: true);
+      final target = ExportFolder.uniquePath(dir.path, name);
+      await file.copy(target);
+      return '$folder/${target.split('/').last}';
+    }
+
+    final access = await _storage.invokeMethod<String>('ensureWriteAccess');
+    if (access != 'granted') {
+      throw ApiException(
+        message: 'Storage permission is needed to save a copy.',
+        code: access == 'blocked' ? 'STORAGE_BLOCKED' : 'STORAGE_DENIED',
+      );
+    }
+    try {
+      final saved = await _storage.invokeMethod<String>('saveToDownloads', {
+        'source': path,
+        'folder': folder,
+        'name': name,
+        'mime': mimeFor(name),
+      });
+      return saved ?? 'Download/$folder/$name';
+    } on PlatformException catch (e) {
+      AppLogger.error('Saving a copy to Downloads failed', error: e);
+      throw const ApiException(
+        message: 'Could not save a copy to Downloads.',
+        code: 'SAVE_FAILED',
+      );
+    }
+  }
+
+  static String mimeFor(String name) {
+    final ext = name.split('.').last.toLowerCase();
+    return switch (ext) {
+      'xlsx' =>
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'csv' => 'text/csv',
+      'pdf' => 'application/pdf',
+      _ => 'application/octet-stream',
+    };
+  }
+
+  @override
+  Future<void> openStorageSettings() async {
+    if (Platform.isAndroid) {
+      await _storage.invokeMethod<void>('openAppSettings');
+    }
+  }
+
+  @override
+  Future<void> deleteAll() async {
+    try {
+      await _delete(Directory('${await _private()}/${ExportFolder.rootName}'));
+    } catch (e) {
+      AppLogger.warning('Could not delete downloaded exports', error: e);
+    }
+  }
 }

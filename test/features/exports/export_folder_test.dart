@@ -46,9 +46,9 @@ void main() {
     test('the saved-in label comes from the path', () {
       expect(
         ExportsController.folderLabel(
-          '/storage/emulated/0/Download/Lending Docs/2026-11-24/a.pdf',
+          'Download/Lending Docs/2026-11-24/a (1).pdf',
         ),
-        'Lending Docs/2026-11-24',
+        'Download/Lending Docs/2026-11-24',
       );
     });
   });
@@ -70,8 +70,15 @@ void main() {
 
     String url(String p) => 'http://127.0.0.1:${server.port}$p';
 
-    DeviceExportFiles files(DateTime day) =>
-        DeviceExportFiles(baseDir: () async => tmp.path, now: () => day);
+    // private = the app's own folder; shared = where Share leaves a copy
+    String privateBase() => '${tmp.path}/private';
+    String sharedBase() => '${tmp.path}/shared';
+
+    DeviceExportFiles files(DateTime day) => DeviceExportFiles(
+      privateDir: () async => privateBase(),
+      publicDir: () async => sharedBase(),
+      now: () => day,
+    );
 
     test('saves into Lending Docs/<day>/ and keeps both days apart', () async {
       final a = await files(DateTime(2026, 11, 24))
@@ -81,16 +88,16 @@ void main() {
       final c = await files(DateTime(2026, 11, 25))
           .download(url('/f'), 'r.csv');
 
-      expect(a, '${tmp.path}/Lending Docs/2026-11-24/r.csv');
+      expect(a, '${privateBase()}/Lending Docs/2026-11-24/r.csv');
       expect(
         b,
-        '${tmp.path}/Lending Docs/2026-11-24/r (1).csv',
+        '${privateBase()}/Lending Docs/2026-11-24/r (1).csv',
       ); // no overwrite
-      expect(c, '${tmp.path}/Lending Docs/2026-11-25/r.csv');
+      expect(c, '${privateBase()}/Lending Docs/2026-11-25/r.csv');
       expect(File(a).readAsStringSync(), body);
       // no half-written temp files left behind
       expect(
-        Directory('${tmp.path}/Lending Docs')
+        Directory('${privateBase()}/Lending Docs')
             .listSync(recursive: true)
             .where((e) => e.path.endsWith('.part')),
         isEmpty,
@@ -111,8 +118,46 @@ void main() {
           isA<ApiException>().having((e) => e.code, 'code', 'DOWNLOAD_EMPTY'),
         ),
       );
-      final day = Directory('${tmp.path}/Lending Docs/2026-11-24');
+      final day = Directory('${privateBase()}/Lending Docs/2026-11-24');
       expect(day.listSync(), isEmpty);
+    });
+
+    test('downloads stay private; Share leaves a copy in the shared '
+        'folder, never overwriting', () async {
+      final f = files(DateTime(2026, 11, 25));
+      final path = await f.download(url('/f'), 'r.csv');
+      expect(path, startsWith(privateBase()));
+      expect(Directory(sharedBase()).existsSync(), false); // nothing public yet
+
+      expect(await f.saveCopy(path), 'Lending Docs/2026-11-25/r.csv');
+      expect(await f.saveCopy(path), 'Lending Docs/2026-11-25/r (1).csv');
+      expect(
+        File('${sharedBase()}/Lending Docs/2026-11-25/r.csv')
+            .readAsStringSync(),
+        body,
+      );
+    });
+
+    test(
+      'signing out deletes every private download, not shared copies',
+      () async {
+        final f = files(DateTime(2026, 11, 25));
+        final path = await f.download(url('/f'), 'r.csv');
+        await f.saveCopy(path);
+        await f.deleteAll();
+        expect(File(path).existsSync(), false);
+        expect(Directory('${privateBase()}/Lending Docs').existsSync(), false);
+        expect(
+          File('${sharedBase()}/Lending Docs/2026-11-25/r.csv').existsSync(),
+          true, // the user chose to share/save it
+        );
+      },
+    );
+
+    test('file types for the shared copy', () {
+      expect(DeviceExportFiles.mimeFor('a.pdf'), 'application/pdf');
+      expect(DeviceExportFiles.mimeFor('a.CSV'), 'text/csv');
+      expect(DeviceExportFiles.mimeFor('a.xlsx'), contains('spreadsheetml'));
     });
   });
 }

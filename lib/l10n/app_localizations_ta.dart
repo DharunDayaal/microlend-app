@@ -4732,11 +4732,6 @@ class AppLocalizationsTa extends AppLocalizations {
       'Lending Docs-இல் கோப்புகளைச் சேமிக்க சேமிப்பக அனுமதியை வழங்குங்கள்.';
 
   @override
-  String expSavedTo(String folder) {
-    return '$folder-இல் சேமிக்கப்பட்டது';
-  }
-
-  @override
   String get paySavedOffline =>
       'இணைப்பு இல்லை. கட்டணம் இந்த மொபைலில் சேமிக்கப்பட்டது, தானாக ஒத்திசைக்கப்படும்.';
 
@@ -4845,4 +4840,92 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get netDismiss => 'மூடு';
+
+  @override
+  String get flagWeekAlreadyPaid =>
+      'இந்த வாரம் ஏற்கனவே முழுமையாகச் செலுத்தப்பட்டது';
+
+  @override
+  String get flagOtherCollector =>
+      'இந்த வாரத்திற்கு வேறொரு வசூலிப்பாளரும் வசூலித்துள்ளார்';
+
+  @override
+  String flagOther(String code) {
+    return 'சர்வரால் குறிக்கப்பட்டது ($code)';
+  }
+
+  @override
+  String payRecordedFlagged(String reason) {
+    return 'கட்டணம் பதிவானது, நிர்வாகி சரிபார்க்கக் குறிக்கப்பட்டது: $reason';
+  }
+
+  @override
+  String get payFlagged => 'குறிக்கப்பட்டது';
+
+  @override
+  String syncFlaggedTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ஒத்திசைந்த $count கட்டணங்கள் குறிக்கப்பட்டன',
+      one: 'ஒத்திசைந்த 1 கட்டணம் குறிக்கப்பட்டது',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncFlaggedSection => 'பதிவானது, சரிபார்க்கக் குறிக்கப்பட்டது';
+
+  @override
+  String get syncFlaggedHelp =>
+      'சர்வர் இவற்றைச் சேமித்தது, ஆனால் நிர்வாகி சரிபார்க்கக் குறித்துள்ளது.';
+
+  @override
+  String get syncRejectedSection => 'பதிவாகவில்லை';
+
+  @override
+  String get syncOk => 'சரி';
+
+  @override
+  String get syncNothingToReview => 'சரிபார்க்க எதுவும் இல்லை.';
+
+  @override
+  String syncExpiringTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count கட்டணங்கள் விரைவில் ஒத்திசைக்கப்பட வேண்டும்',
+      one: '1 கட்டணம் விரைவில் ஒத்திசைக்கப்பட வேண்டும்',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncExpiringBody(String date) {
+    return '$date-க்குள் இணையத்துடன் இணையுங்கள், இல்லையெனில் சர்வர் அவற்றை ஏற்காது.';
+  }
+
+  @override
+  String netSavedAgo(String ago) {
+    return '$ago சேமித்த தரவு காட்டப்படுகிறது';
+  }
+
+  @override
+  String expSavedCopyTo(String folder) {
+    return '$folder-இல் ஒரு நகல் சேமிக்கப்பட்டது';
+  }
+
+  @override
+  String get expStorageBlockedTitle => 'சேமிப்பக அனுமதியை வழங்குங்கள்';
+
+  @override
+  String get expStorageBlockedBody =>
+      'Downloads-இல் நகல் சேமிக்க சேமிப்பக அனுமதி தேவை, இது இந்தச் செயலிக்கு முடக்கப்பட்டுள்ளது. அமைப்புகளில் அனுமதிகள் பகுதியில் இயக்குங்கள்.';
+
+  @override
+  String get expOpenSettings => 'அமைப்புகளைத் திற';
+
+  @override
+  String get expSaveCopyFailed =>
+      'Downloads-இல் நகல் சேமிக்க முடியவில்லை. மீண்டும் முயலுங்கள்.';
 }

@@ -8134,12 +8134,6 @@ abstract class AppLocalizations {
   /// **'Allow storage access to save files to Lending Docs.'**
   String get expStorageDenied;
 
-  /// No description provided for @expSavedTo.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved to {folder}'**
-  String expSavedTo(String folder);
-
   /// No description provided for @paySavedOffline.
   ///
   /// In en, this message translates to:
@@ -8277,6 +8271,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dismiss'**
   String get netDismiss;
+
+  /// No description provided for @flagWeekAlreadyPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'This week was already fully paid'**
+  String get flagWeekAlreadyPaid;
+
+  /// No description provided for @flagOtherCollector.
+  ///
+  /// In en, this message translates to:
+  /// **'Another collector also collected for this week'**
+  String get flagOtherCollector;
+
+  /// No description provided for @flagOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Flagged by the server ({code})'**
+  String flagOther(String code);
+
+  /// No description provided for @payRecordedFlagged.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment recorded, flagged for admin review: {reason}'**
+  String payRecordedFlagged(String reason);
+
+  /// No description provided for @payFlagged.
+  ///
+  /// In en, this message translates to:
+  /// **'Flagged'**
+  String get payFlagged;
+
+  /// No description provided for @syncFlaggedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 synced payment was flagged} other{{count} synced payments were flagged}}'**
+  String syncFlaggedTitle(int count);
+
+  /// No description provided for @syncFlaggedSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded, flagged for review'**
+  String get syncFlaggedSection;
+
+  /// No description provided for @syncFlaggedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The server saved these but marked them for an admin to check.'**
+  String get syncFlaggedHelp;
+
+  /// No description provided for @syncRejectedSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recorded'**
+  String get syncRejectedSection;
+
+  /// No description provided for @syncOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get syncOk;
+
+  /// No description provided for @syncNothingToReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to review.'**
+  String get syncNothingToReview;
+
+  /// No description provided for @syncExpiringTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 payment must sync soon} other{{count} payments must sync soon}}'**
+  String syncExpiringTitle(int count);
+
+  /// No description provided for @syncExpiringBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the internet by {date}, or the server will refuse them.'**
+  String syncExpiringBody(String date);
+
+  /// No description provided for @netSavedAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing data saved {ago}'**
+  String netSavedAgo(String ago);
+
+  /// No description provided for @expSavedCopyTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved a copy to {folder}'**
+  String expSavedCopyTo(String folder);
+
+  /// No description provided for @expStorageBlockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow storage access'**
+  String get expStorageBlockedTitle;
+
+  /// No description provided for @expStorageBlockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving a copy to Downloads needs storage access, which is turned off for this app. Turn it on under Permissions in Settings.'**
+  String get expStorageBlockedBody;
+
+  /// No description provided for @expOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get expOpenSettings;
+
+  /// No description provided for @expSaveCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save a copy to Downloads. Try again.'**
+  String get expSaveCopyFailed;
 }
 
 class _AppLocalizationsDelegate

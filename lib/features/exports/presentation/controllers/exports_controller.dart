@@ -236,11 +236,9 @@ class ExportsController extends Notifier<ExportsState> {
           );
     } on ApiException catch (e) {
       throw ApiException(
-        message: switch (e.code) {
-          'DOWNLOAD_EMPTY' => _l.expDownloadEmpty,
-          'STORAGE_DENIED' => _l.expStorageDenied,
-          _ => _l.expDownloadFailed,
-        },
+        message: e.code == 'DOWNLOAD_EMPTY'
+            ? _l.expDownloadEmpty
+            : _l.expDownloadFailed,
         code: e.code,
       );
     }
@@ -250,31 +248,41 @@ class ExportsController extends Notifier<ExportsState> {
     return path;
   }
 
-  /// Downloads (once) and then opens or shares the file. Returns the
-  /// folder it was saved in (`Lending Docs/2026-11-24`) when it was just
-  /// downloaded, or null when it was already on the phone.
+  /// Downloads (once, privately) and then opens or shares the file. Share
+  /// also saves a copy to the phone's Downloads / Files and returns the
+  /// folder it went to (`Download/Lending Docs/2026-11-25`); open returns
+  /// null.
   Future<String?> use(ExportJob job, {required bool share}) async {
     final files = ref.read(exportFilesProvider);
     var path = state.files[job.id];
-    String? savedIn;
-    if (path == null || !files.exists(path)) {
-      path = await download(job);
-      savedIn = folderLabel(path);
-    }
-    if (share) {
-      await files.share(path);
-    } else {
+    if (path == null || !files.exists(path)) path = await download(job);
+    if (!share) {
       await files.open(path);
+      return null;
     }
-    return savedIn;
+    try {
+      return folderLabel(await files.share(path));
+    } on ApiException catch (e) {
+      throw ApiException(
+        message: switch (e.code) {
+          'STORAGE_BLOCKED' => _l.expStorageBlockedBody,
+          'STORAGE_DENIED' => _l.expStorageDenied,
+          _ => _l.expSaveCopyFailed,
+        },
+        code: e.code,
+      );
+    }
   }
 
-  /// `…/Lending Docs/2026-11-24/file.pdf` -> `Lending Docs/2026-11-24`.
+  /// The phone's Settings page for this app (to allow storage).
+  Future<void> openStorageSettings() =>
+      ref.read(exportFilesProvider).openStorageSettings();
+
+  /// `Download/Lending Docs/2026-11-25/file.pdf` ->
+  /// `Download/Lending Docs/2026-11-25`.
   static String folderLabel(String path) {
-    final parts = path.split(RegExp(r'[/\\]'));
-    return parts.length >= 3
-        ? '${parts[parts.length - 3]}/${parts[parts.length - 2]}'
-        : path;
+    final i = path.lastIndexOf('/');
+    return i > 0 ? path.substring(0, i) : path;
   }
 
   void _cancelTimers() {
@@ -292,5 +300,7 @@ class ExportsController extends Notifier<ExportsState> {
     _errors.clear();
     _downloads.clear();
     state = const ExportsState();
+    // downloaded files hold borrower data: they go with the account
+    unawaited(ref.read(exportFilesProvider).deleteAll());
   }
 }
