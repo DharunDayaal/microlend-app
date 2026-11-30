@@ -117,6 +117,9 @@ class ProfileController extends Notifier<ProfileState> {
     bool silent = false,
     bool Function()? isCurrent,
   }) async {
+    // The screen may have closed while an earlier await ran (this provider
+    // is autoDispose): then there is nothing left to load into.
+    if (!ref.mounted) return;
     bool current() => ref.mounted && (isCurrent == null || isCurrent());
     final before = read(state);
     state = write(
@@ -169,6 +172,7 @@ class ProfileController extends Notifier<ProfileState> {
       }, silent: silent);
 
   Future<void> loadStats({bool silent = false}) {
+    if (!ref.mounted) return Future.value(); // reads state just below
     final id = ++_statsRequest;
     final s = state;
     return _run(
@@ -189,14 +193,17 @@ class ProfileController extends Notifier<ProfileState> {
   Future<void> loadSessions({bool silent = false}) => _run(
     (s) => s.sessions,
     (s, v) => s.copyWith(sessions: v),
-    ref.read(profileRepositoryProvider).getSessions,
+    // a closure: read the repository only once we know the screen is open
+    () => ref.read(profileRepositoryProvider).getSessions(),
     silent: silent,
   );
 
   Future<void> loadTeam({bool silent = false}) =>
       _run((s) => s.team, (s, v) => s.copyWith(team: v), () async {
         final t = await ref.read(manageRepositoryProvider).team();
-        if (isSuper && ref.mounted && state.teamAdminId == null) {
+        // ref.mounted first: isSuper reads state, which throws once the
+        // screen has closed during the request
+        if (ref.mounted && isSuper && state.teamAdminId == null) {
           state = state.copyWith(teamAdminId: t.teams.firstOrNull?.adminId);
         }
         return t;
@@ -245,6 +252,7 @@ class ProfileController extends Notifier<ProfileState> {
   }
 
   Future<String?> _save(Future<UserProfile> Function() call) async {
+    final l = _l; // before the await: the screen may close meanwhile
     try {
       final p = await call();
       if (ref.mounted) _applyProfile(p);
@@ -253,7 +261,7 @@ class ProfileController extends Notifier<ProfileState> {
       if (e.isNetworkError) {
         // The change may already be saved: reload before the user tries again.
         unawaited(loadProfile(silent: true));
-        return _l.profNoAnswerReloaded;
+        return l.profNoAnswerReloaded;
       }
       return e.message;
     } catch (e, st) {
@@ -263,7 +271,7 @@ class ProfileController extends Notifier<ProfileState> {
         error: e,
         stack: st,
       );
-      return _l.commonSomethingWrong;
+      return l.commonSomethingWrong;
     }
   }
 
@@ -290,14 +298,23 @@ class ProfileController extends Notifier<ProfileState> {
     required String current,
     required String next,
   }) async {
+    // read everything first: the screen may close during the awaits
+    final tokens = ref.read(tokenStorageProvider);
+    final repo = ref.read(profileRepositoryProvider);
+    final session = ref.read(sessionProvider.notifier);
+    final l = _l;
     try {
-      final refresh = await ref.read(tokenStorageProvider).refreshToken;
-      await ref
-          .read(profileRepositoryProvider)
-          .changePassword(current: current, next: next, refreshToken: refresh);
+      final refresh = await tokens.refreshToken;
+      await repo.changePassword(
+        current: current,
+        next: next,
+        refreshToken: refresh,
+      );
       if (refresh == null || refresh.isEmpty) {
-        // Without our token every session, this one too, is signed out.
-        await _signOutLocal();
+        // Without our token every session, this one too, is signed out,
+        // even if the screen has closed meanwhile.
+        await tokens.clear();
+        session.signedOut();
       } else {
         unawaited(loadSessions(silent: true));
       }
@@ -311,13 +328,14 @@ class ProfileController extends Notifier<ProfileState> {
         error: e,
         stack: st,
       );
-      return _l.commonSomethingWrong;
+      return l.commonSomethingWrong;
     }
   }
 
   Future<String?> revokeSession(String id) async {
     try {
       await ref.read(profileRepositoryProvider).deleteSession(id);
+      if (!ref.mounted) return null; // signed out; the screen has closed
       // off the list at once (a swiped-away row must not come back), then
       // the server's list
       final list = state.sessions.data;

@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:micro_lending_app/core/logging/app_logger.dart';
 import 'package:micro_lending_app/core/network/api_exception.dart';
 import 'package:micro_lending_app/core/pagination/paged_result.dart';
 import 'package:micro_lending_app/core/storage/storage_providers.dart';
 import 'package:micro_lending_app/features/manage/data/manage_providers.dart';
+import 'package:micro_lending_app/features/manage/domain/entities/team.dart';
 import 'package:micro_lending_app/features/profile/data/dtos/profile_dto.dart';
 import 'package:micro_lending_app/features/profile/data/profile_providers.dart';
 import 'package:micro_lending_app/features/profile/domain/entities/profile.dart';
@@ -114,6 +118,17 @@ class FakeProfileRepository implements ProfileRepository {
   @override
   Future<void> updateLimits(Map<String, double> changes) =>
       throw UnimplementedError();
+}
+
+/// Holds GET /me/team (and admin decisions) until [gate] completes.
+class _SlowManage extends FakeManageRepository {
+  final gate = Completer<void>();
+
+  @override
+  Future<TeamSummary> team({String? adminId}) async {
+    await gate.future;
+    return super.team(adminId: adminId);
+  }
 }
 
 void main() {
@@ -305,5 +320,68 @@ void main() {
       expect(find.text('Server down'), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
     });
+  });
+
+  // Regression: leaving Profile during a (pull-to-)refresh disposed the
+  // controller while GET /me/team was out; its answer then used the dead
+  // Ref ("Cannot use the Ref ... after it has been disposed").
+  group('closing the screen while it loads', () {
+    late List<Object> errors;
+    setUp(() {
+      errors = [];
+      AppLogger.onError = (e, _, _) => errors.add(e);
+    });
+    tearDown(() => AppLogger.onError = null);
+
+    ProviderContainer withSlowTeam(_SlowManage slow) => ProviderContainer.test(
+      overrides: [
+        profileRepositoryProvider.overrideWithValue(repo),
+        manageRepositoryProvider.overrideWithValue(slow),
+        tokenStorageProvider.overrideWithValue(tokens),
+        sessionStorageProvider.overrideWithValue(FakeSessionStorage()),
+      ],
+    );
+
+    test('a late team answer is dropped quietly', () async {
+      repo.me = profileOf('SUPER_ADMIN'); // loads the team too
+      final slow = _SlowManage();
+      final c2 = withSlowTeam(slow);
+      final screen = c2.listen(profileControllerProvider, (_, _) {});
+      await settle(); // profile is in; the team request is out
+
+      screen.close(); // the screen closes (autoDispose)
+      await settle();
+      slow.gate.complete(); // the team answers late
+      await settle();
+
+      expect(errors, isEmpty);
+    });
+
+    test('a refresh after the screen closed does nothing', () async {
+      final screen = c.listen(profileControllerProvider, (_, _) {});
+      await settle();
+      final controller = ctrl();
+      screen.close();
+      await settle();
+
+      await controller.loadSessions(silent: true);
+      await controller.loadTeam(silent: true);
+      expect(errors, isEmpty);
+    });
+
+    test(
+      'signing a device out still works if the screen closed meanwhile',
+      () async {
+        final screen = c.listen(profileControllerProvider, (_, _) {});
+        await settle();
+        final controller = ctrl();
+        final pending = controller.revokeSession('s1');
+        screen.close();
+        expect(await pending, isNull);
+        await settle();
+        expect(repo.signedOut, ['s1']);
+        expect(errors, isEmpty);
+      },
+    );
   });
 }
