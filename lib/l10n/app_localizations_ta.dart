@@ -4928,4 +4928,29 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get expSaveCopyFailed =>
       'Downloads-இல் நகல் சேமிக்க முடியவில்லை. மீண்டும் முயலுங்கள்.';
+
+  @override
+  String get commonUndo => 'செயல்தவிர்';
+
+  @override
+  String get syncMarkReviewed => 'சரிபார்த்ததாகக் குறி';
+
+  @override
+  String get syncRemovedOne => 'பட்டியலிலிருந்து நீக்கப்பட்டது';
+
+  @override
+  String get syncReviewedOne => 'சரிபார்த்ததாகக் குறிக்கப்பட்டது';
+
+  @override
+  String get expDeleteFromPhone => 'மொபைலிலிருந்து நீக்கு';
+
+  @override
+  String get expDeletedFromPhone =>
+      'இந்த மொபைலிலிருந்து நீக்கப்பட்டது. மீண்டும் பதிவிறக்கலாம்.';
+
+  @override
+  String get profDeviceSignedOut => 'சாதனம் வெளியேற்றப்பட்டது';
+
+  @override
+  String get expOnPhone => 'இந்த மொபைலில் உள்ளது';
 }

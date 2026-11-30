@@ -318,6 +318,19 @@ class ProfileController extends Notifier<ProfileState> {
   Future<String?> revokeSession(String id) async {
     try {
       await ref.read(profileRepositoryProvider).deleteSession(id);
+      // off the list at once (a swiped-away row must not come back), then
+      // the server's list
+      final list = state.sessions.data;
+      if (list != null) {
+        state = state.copyWith(
+          sessions: Section(
+            data: [
+              for (final s in list)
+                if (s.id != id) s,
+            ],
+          ),
+        );
+      }
       unawaited(loadSessions(silent: true));
       return null;
     } on ApiException catch (e) {

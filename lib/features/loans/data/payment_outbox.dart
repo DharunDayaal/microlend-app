@@ -282,6 +282,15 @@ class PaymentOutbox extends Notifier<PaymentOutboxState> {
       if (!(p.key == key && !p.isWaiting)) p,
   ]);
 
+  /// Undo for [dismiss]: puts [p] back where it was ([at] is its old place
+  /// in the list). Nothing happens if it is already there.
+  Future<void> restore(PendingPayment p, {int? at}) {
+    if (state.all.any((e) => e.key == p.key)) return Future.value();
+    final list = [...state.all];
+    list.insert((at ?? list.length).clamp(0, list.length), p);
+    return _save(list);
+  }
+
   /// Reads the queue from disk again (background sync may have sent or
   /// changed payments while the app was away). Call on resume.
   Future<void> reloadFromDisk() async {

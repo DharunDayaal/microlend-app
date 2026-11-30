@@ -110,6 +110,13 @@ class FakeExportFiles implements ExportFiles {
 
   @override
   Future<void> deleteAll() async => deleted = true;
+
+  final List<String> deletedFiles = [];
+  @override
+  Future<void> deleteFile(String path) async {
+    deletedFiles.add(path);
+    present.remove(path);
+  }
 }
 
 void main() {
@@ -343,6 +350,96 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Loans register'), findsOneWidget);
     expect(find.text('READY'), findsOneWidget);
+  });
+
+  group('delete from phone', () {
+    Future<void> downloaded() async {
+      repo.answers['j1'] = [done];
+      await ctrl().download(done);
+    }
+
+    testWidgets('hidden at once, deleted after the Undo window', (
+      tester,
+    ) async {
+      await downloaded();
+      final path = ctrl().files['j1']!;
+      ctrl().removeFromPhone('j1');
+      expect(ctrl().files, isEmpty); // no longer shown as on the phone
+      expect(files.deletedFiles, isEmpty); // not yet: Undo still possible
+
+      await tester.pump(ExportsController.undoWindow);
+      expect(files.deletedFiles, [path]);
+    });
+
+    testWidgets('Undo puts it back and nothing is deleted', (tester) async {
+      await downloaded();
+      ctrl().removeFromPhone('j1');
+      ctrl().undoRemoveFromPhone('j1');
+      expect(ctrl().files.keys, ['j1']);
+      await tester.pump(ExportsController.undoWindow * 2);
+      expect(files.deletedFiles, isEmpty);
+    });
+
+    testWidgets('swipe on Downloads: the row stays, the copy goes, Undo '
+        'brings it back', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      repo.listed = [done];
+      await downloaded();
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp(
+            theme: AppTheme.darkTheme,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const DownloadsScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('On this phone'), findsOneWidget);
+
+      await tester.drag(
+        find.byKey(const ValueKey('export-j1')),
+        const Offset(-600, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Loans register'), findsOneWidget); // row still there
+      expect(find.text('On this phone'), findsNothing);
+      expect(
+        find.text('Deleted from this phone. You can download it again.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(find.text('On this phone'), findsOneWidget);
+      await tester.pump(ExportsController.undoWindow * 2);
+      expect(files.deletedFiles, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a file that is not on the phone cannot be swiped', (
+      tester,
+    ) async {
+      repo.listed = [done];
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp(
+            theme: AppTheme.darkTheme,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const DownloadsScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('export-j1')), findsNothing);
+      expect(find.text('On this phone'), findsNothing);
+    });
   });
 
   // Regression: initState picked the default range through localized

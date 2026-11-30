@@ -3572,5 +3572,13 @@
   "expStorageBlockedTitle": "Allow storage access",
   "expStorageBlockedBody": "Saving a copy to Downloads needs storage access, which is turned off for this app. Turn it on under Permissions in Settings.",
   "expOpenSettings": "Open settings",
-  "expSaveCopyFailed": "Could not save a copy to Downloads. Try again."
+  "expSaveCopyFailed": "Could not save a copy to Downloads. Try again.",
+  "commonUndo": "Undo",
+  "syncMarkReviewed": "Mark reviewed",
+  "syncRemovedOne": "Removed from the list",
+  "syncReviewedOne": "Marked as reviewed",
+  "expDeleteFromPhone": "Delete from phone",
+  "expDeletedFromPhone": "Deleted from this phone. You can download it again.",
+  "profDeviceSignedOut": "Device signed out",
+  "expOnPhone": "On this phone"
 }

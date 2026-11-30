@@ -88,7 +88,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
-  Future<void> _revokeOne(SessionInfo s) async {
+  /// From the button or a swipe. True once the device is signed out (the
+  /// swiped row then leaves); false keeps it (cancelled or failed). Signing
+  /// out can't be undone, so it asks first instead of offering Undo.
+  Future<bool> _revokeOne(SessionInfo s) async {
     final ok = await DialogHelper.confirm(
       context,
       title: context.l10n.profSignOutDevice,
@@ -97,9 +100,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ),
       confirmText: context.l10n.profSignOut,
     );
-    if (!ok || !mounted) return;
+    if (!ok || !mounted) return false;
     final err = await _c.revokeSession(s.id);
-    if (err != null && mounted) AppSnackbar.error(context, err);
+    if (!mounted) return err == null;
+    if (err != null) {
+      AppSnackbar.error(context, err);
+      return false;
+    }
+    AppSnackbar.success(context, context.l10n.profDeviceSignedOut);
+    return true;
   }
 
   Future<void> _revokeAll() async {

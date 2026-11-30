@@ -74,7 +74,13 @@ class ExportsController extends Notifier<ExportsState> {
     ref.listen(sessionProvider.select((s) => s.status), (_, next) {
       if (next == AuthStatus.signedOut) clear();
     });
-    ref.onDispose(_cancelTimers);
+    ref.onDispose(() {
+      _cancelTimers();
+      // a copy still in its Undo window stays private; sign-out deletes it
+      for (final d in _deleting.values) {
+        d.$2.cancel();
+      }
+    });
     return const ExportsState();
   }
 
@@ -274,6 +280,37 @@ class ExportsController extends Notifier<ExportsState> {
     }
   }
 
+  /// How long "Delete from phone" can be undone before the file is gone.
+  static const undoWindow = Duration(seconds: 5);
+
+  /// Copies hidden by [removeFromPhone], deleted when their timer ends.
+  final Map<String, (String, Timer)> _deleting = {};
+
+  /// Hides the downloaded copy of [jobId] at once and deletes the file after
+  /// [undoWindow], unless [undoRemoveFromPhone] is called first. The export
+  /// stays on the server and can be downloaded again.
+  void removeFromPhone(String jobId) {
+    final path = state.files[jobId];
+    if (path == null) return;
+    _deleting.remove(jobId)?.$2.cancel();
+    state = state.copyWith(files: {...state.files}..remove(jobId));
+    _deleting[jobId] = (
+      path,
+      Timer(undoWindow, () {
+        _deleting.remove(jobId);
+        unawaited(ref.read(exportFilesProvider).deleteFile(path));
+      }),
+    );
+  }
+
+  /// Puts back a copy hidden by [removeFromPhone] (Undo).
+  void undoRemoveFromPhone(String jobId) {
+    final pending = _deleting.remove(jobId);
+    if (pending == null) return;
+    pending.$2.cancel();
+    state = state.copyWith(files: {...state.files, jobId: pending.$1});
+  }
+
   /// The phone's Settings page for this app (to allow storage).
   Future<void> openStorageSettings() =>
       ref.read(exportFilesProvider).openStorageSettings();
@@ -299,6 +336,10 @@ class ExportsController extends Notifier<ExportsState> {
     _pollStart.clear();
     _errors.clear();
     _downloads.clear();
+    for (final d in _deleting.values) {
+      d.$2.cancel(); // deleteAll below removes them anyway
+    }
+    _deleting.clear();
     state = const ExportsState();
     // downloaded files hold borrower data: they go with the account
     unawaited(ref.read(exportFilesProvider).deleteAll());

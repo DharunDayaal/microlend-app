@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:micro_lending_app/shared/helpers/dialog_helper.dart';
+import 'package:micro_lending_app/shared/widgets/swipe_action_background.dart';
 import 'package:micro_lending_app/l10n/l10n_ext.dart';
 import 'package:micro_lending_app/l10n/l10n_labels.dart';
 import 'package:micro_lending_app/shared/design_system/styles/spacing_style.dart';
@@ -60,6 +62,17 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     } catch (_) {
       if (mounted) AppSnackbar.error(context, context.l10n.expCouldNotOpen);
     }
+  }
+
+  void _removeFromPhone(ExportJob j) {
+    _t.removeFromPhone(j.id);
+    AppSnackbar.info(
+      context,
+      context.l10n.expDeletedFromPhone,
+      duration: ExportsController.undoWindow,
+      actionLabel: context.l10n.commonUndo,
+      onAction: () => _t.undoRemoveFromPhone(j.id),
+    );
   }
 
   Future<void> _again(ExportJob j) async {
@@ -158,13 +171,41 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
         separatorBuilder: (_, _) => AppGap.h12,
         itemBuilder: (_, i) {
           final j = jobs[i];
-          return _JobTile(
+          final onPhone = _t.files.containsKey(j.id);
+          final tile = _JobTile(
             job: j,
+            onPhone: onPhone,
             downloading: _t.downloading.containsKey(j.id),
             progress: _t.downloading[j.id],
             onOpen: () => _use(j, share: false),
             onShare: () => _use(j, share: true),
             onAgain: () => _again(j),
+          );
+          if (!onPhone) return tile;
+          // swipe left: delete the copy on this phone (the row stays; the
+          // export can be downloaded again)
+          // screen readers get the same action, since a swipe can't be seen
+          return Semantics(
+            customSemanticsActions: {
+              CustomSemanticsAction(
+                label: context.l10n.expDeleteFromPhone,
+              ): () =>
+                  _removeFromPhone(j),
+            },
+            child: Dismissible(
+              key: ValueKey('export-${j.id}'),
+              direction: DismissDirection.endToStart,
+              background: SwipeActionBackground(
+                icon: Icons.delete_outline_rounded,
+                label: context.l10n.expDeleteFromPhone,
+                color: AppColors.progressDanger,
+              ),
+              confirmDismiss: (_) async {
+                _removeFromPhone(j);
+                return false; // the row slides back; only the file goes
+              },
+              child: tile,
+            ),
           );
         },
       ),
@@ -192,6 +233,9 @@ Color _formatColor(ExportFormat f) => switch (f) {
 
 class _JobTile extends StatelessWidget {
   final ExportJob job;
+
+  /// A downloaded copy is on this phone (swipe left to delete it).
+  final bool onPhone;
   final bool downloading;
   final double? progress;
   final VoidCallback onOpen;
@@ -200,6 +244,7 @@ class _JobTile extends StatelessWidget {
 
   const _JobTile({
     required this.job,
+    required this.onPhone,
     required this.downloading,
     required this.progress,
     required this.onOpen,
@@ -266,6 +311,27 @@ class _JobTile extends StatelessWidget {
             ].join(' • '),
             style: muted,
           ),
+          if (onPhone) ...[
+            AppGap.h4,
+            Row(
+              children: [
+                const Icon(
+                  Icons.phone_android_rounded,
+                  size: 14,
+                  color: AppColors.success,
+                ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    context.l10n.expOnPhone,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: muted?.copyWith(color: AppColors.success),
+                  ),
+                ),
+              ],
+            ),
+          ],
           if (job.isActive) ...[
             AppGap.h8,
             ClipRRect(

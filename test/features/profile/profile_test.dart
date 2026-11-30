@@ -63,11 +63,16 @@ class FakeProfileRepository implements ProfileRepository {
   }) async =>
       PagedResult(items: await getSessions(), page: page, hasNextPage: false);
 
+  /// Signed-out session ids, and an error for the next sign-out.
+  final List<String> signedOut = [];
+  ApiException? failSignOut;
+
   @override
   Future<List<SessionInfo>> getSessions() async {
     calls.add('sessions');
     return [
-      SessionInfoDto.fromJson({'id': 's1'}),
+      for (final id in ['s1', 's2'])
+        if (!signedOut.contains(id)) SessionInfoDto.fromJson({'id': id}),
     ];
   }
 
@@ -99,7 +104,11 @@ class FakeProfileRepository implements ProfileRepository {
     double? months,
   }) => throw UnimplementedError();
   @override
-  Future<void> deleteSession(String id) => throw UnimplementedError();
+  Future<void> deleteSession(String id) async {
+    if (failSignOut != null) throw failSignOut!;
+    signedOut.add(id);
+  }
+
   @override
   Future<void> deleteAllSessions() => throw UnimplementedError();
   @override
@@ -225,5 +234,76 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('Dharun'), findsWidgets);
+  });
+
+  group('swipe to sign out a device', () {
+    Future<void> pumpProfile(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            profileRepositoryProvider.overrideWithValue(repo),
+            manageRepositoryProvider.overrideWithValue(manage),
+            tokenStorageProvider.overrideWithValue(tokens),
+            sessionStorageProvider.overrideWithValue(FakeSessionStorage()),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.darkTheme,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const ProfileScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    final row = find.byKey(const ValueKey('session-s1'));
+
+    Future<void> swipe(WidgetTester tester) async {
+      await tester.scrollUntilVisible(
+        row,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.drag(row, const Offset(-600, 0));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('asks first; confirmed, the row goes', (tester) async {
+      await pumpProfile(tester);
+      await swipe(tester);
+      expect(find.text('Sign out this device?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Sign out').last);
+      await tester.pumpAndSettle();
+
+      expect(repo.signedOut, ['s1']);
+      expect(row, findsNothing);
+      expect(find.byKey(const ValueKey('session-s2')), findsOneWidget);
+      expect(find.text('Device signed out'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4)); // banner timer
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('cancelled or failed: the row slides back', (tester) async {
+      await pumpProfile(tester);
+      await swipe(tester);
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await tester.pumpAndSettle();
+      expect(row, findsOneWidget);
+      expect(repo.signedOut, isEmpty);
+
+      repo.failSignOut = const ApiException(message: 'Server down');
+      await swipe(tester);
+      await tester.tap(find.widgetWithText(TextButton, 'Sign out').last);
+      await tester.pumpAndSettle();
+      expect(row, findsOneWidget);
+      expect(find.text('Server down'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+    });
   });
 }

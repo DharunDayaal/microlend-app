@@ -35,7 +35,8 @@ PendingPayment queued(String key, {String? failure}) => PendingPayment(
   weekNumber: 1,
   amount: 100,
   weekTarget: 100,
-  collectedAt: DateTime(2026, 11, 24),
+  // recent, so the 7-day warning doesn't take over (whatever today is)
+  collectedAt: DateTime.now().subtract(const Duration(hours: 1)),
   failure: failure,
 );
 

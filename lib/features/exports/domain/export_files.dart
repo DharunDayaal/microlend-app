@@ -27,6 +27,10 @@ abstract interface class ExportFiles {
   /// The app's page in the phone's Settings (to allow storage).
   Future<void> openStorageSettings();
 
+  /// Deletes one downloaded file (the export stays on the server and can be
+  /// downloaded again).
+  Future<void> deleteFile(String path);
+
   /// Sign-out: deletes every downloaded file.
   Future<void> deleteAll();
 }

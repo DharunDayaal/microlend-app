@@ -171,6 +171,9 @@ class DeviceExportFiles implements ExportFiles {
   }
 
   @override
+  Future<void> deleteFile(String path) => _delete(File(path));
+
+  @override
   Future<void> deleteAll() async {
     try {
       await _delete(Directory('${await _private()}/${ExportFolder.rootName}'));

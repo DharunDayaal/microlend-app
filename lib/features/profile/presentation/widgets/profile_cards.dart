@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:micro_lending_app/shared/widgets/swipe_action_background.dart';
 import 'package:micro_lending_app/l10n/l10n_ext.dart';
 import 'package:micro_lending_app/l10n/l10n_labels.dart';
 import 'package:micro_lending_app/shared/design_system/styles/spacing_style.dart';
@@ -822,7 +823,9 @@ class _DefaultsCardState extends State<DefaultsCard> {
 class SecurityCard extends StatelessWidget {
   final ProfileController c;
   final VoidCallback onChangePassword;
-  final ValueChanged<SessionInfo> onRevokeOne;
+
+  /// True when the device was signed out.
+  final Future<bool> Function(SessionInfo) onRevokeOne;
   final VoidCallback onRevokeAll;
 
   const SecurityCard({
@@ -877,18 +880,29 @@ class SecurityCard extends StatelessWidget {
             Text(context.l10n.pcNoSessions, style: text.bodyMedium)
           else ...[
             for (final session in list)
-              InfoRow(
-                icon: Icons.smartphone_outlined,
-                label: context.l10n.pcExpires(
-                  DateFormatter.date(session.expiresAt),
+              // swipe left to sign the device out (it asks first)
+              Dismissible(
+                key: ValueKey('session-${session.id}'),
+                direction: DismissDirection.endToStart,
+                background: SwipeActionBackground(
+                  icon: Icons.logout_rounded,
+                  label: context.l10n.profSignOut,
+                  color: AppColors.progressDanger,
                 ),
-                value: context.l10n.profSignedInOn(
-                  DateFormatter.dateTime(session.createdAt, fallback: '--'),
-                ),
-                trailing: IconButton(
-                  tooltip: context.l10n.profSignOutDevice,
-                  onPressed: () => onRevokeOne(session),
-                  icon: const Icon(Icons.logout_rounded, size: 20),
+                confirmDismiss: (_) => onRevokeOne(session),
+                child: InfoRow(
+                  icon: Icons.smartphone_outlined,
+                  label: context.l10n.pcExpires(
+                    DateFormatter.date(session.expiresAt),
+                  ),
+                  value: context.l10n.profSignedInOn(
+                    DateFormatter.dateTime(session.createdAt, fallback: '--'),
+                  ),
+                  trailing: IconButton(
+                    tooltip: context.l10n.profSignOutDevice,
+                    onPressed: () => onRevokeOne(session),
+                    icon: const Icon(Icons.logout_rounded, size: 20),
+                  ),
                 ),
               ),
             Text(

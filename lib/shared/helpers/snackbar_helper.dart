@@ -15,32 +15,42 @@ class AppSnackbar {
     BuildContext c,
     String message, {
     Duration duration = const Duration(seconds: 3),
-  }) => _show(c, message, _SnackType.success, duration);
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) => _show(c, message, _SnackType.success, duration, actionLabel, onAction);
 
   static void error(
     BuildContext c,
     String message, {
     Duration duration = const Duration(seconds: 4),
-  }) => _show(c, message, _SnackType.error, duration);
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) => _show(c, message, _SnackType.error, duration, actionLabel, onAction);
 
   static void warning(
     BuildContext c,
     String message, {
     Duration duration = const Duration(seconds: 4),
-  }) => _show(c, message, _SnackType.warning, duration);
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) => _show(c, message, _SnackType.warning, duration, actionLabel, onAction);
 
   static void info(
     BuildContext c,
     String message, {
     Duration duration = const Duration(seconds: 3),
-  }) => _show(c, message, _SnackType.info, duration);
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) => _show(c, message, _SnackType.info, duration, actionLabel, onAction);
 
   static void _show(
     BuildContext context,
     String message,
     _SnackType type,
-    Duration duration,
-  ) {
+    Duration duration, [
+    String? actionLabel,
+    VoidCallback? onAction,
+  ]) {
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) return;
 
@@ -88,6 +98,8 @@ class AppSnackbar {
         borderColor: border,
         textStyle: theme.textTheme.bodyMedium!,
         duration: duration,
+        actionLabel: actionLabel,
+        onAction: onAction,
         onDismissed: () {
           entry.remove();
           if (_current == entry) _current = null;
@@ -116,6 +128,10 @@ class _TopBanner extends StatefulWidget {
   final Duration duration;
   final VoidCallback onDismissed;
 
+  /// An optional button, e.g. Undo. Pressing it also closes the banner.
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
   const _TopBanner({
     required this.message,
     required this.icon,
@@ -125,6 +141,8 @@ class _TopBanner extends StatefulWidget {
     required this.textStyle,
     required this.duration,
     required this.onDismissed,
+    this.actionLabel,
+    this.onAction,
   });
 
   @override
@@ -214,6 +232,23 @@ class _TopBannerState extends State<_TopBanner>
                           ),
                         ),
                       ),
+                      if (widget.actionLabel != null) ...[
+                        const SizedBox(width: AppSizes.sm),
+                        TextButton(
+                          onPressed: () {
+                            widget.onAction?.call();
+                            _close();
+                          },
+                          style: TextButton.styleFrom(
+                            foregroundColor: widget.foreground,
+                            textStyle: widget.textStyle.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          child: Text(widget.actionLabel!),
+                        ),
+                      ],
                     ],
                   ),
                 ),

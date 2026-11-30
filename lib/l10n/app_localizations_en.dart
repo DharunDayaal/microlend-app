@@ -4885,4 +4885,29 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get expSaveCopyFailed =>
       'Could not save a copy to Downloads. Try again.';
+
+  @override
+  String get commonUndo => 'Undo';
+
+  @override
+  String get syncMarkReviewed => 'Mark reviewed';
+
+  @override
+  String get syncRemovedOne => 'Removed from the list';
+
+  @override
+  String get syncReviewedOne => 'Marked as reviewed';
+
+  @override
+  String get expDeleteFromPhone => 'Delete from phone';
+
+  @override
+  String get expDeletedFromPhone =>
+      'Deleted from this phone. You can download it again.';
+
+  @override
+  String get profDeviceSignedOut => 'Device signed out';
+
+  @override
+  String get expOnPhone => 'On this phone';
 }

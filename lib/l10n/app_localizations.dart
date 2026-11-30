@@ -8385,6 +8385,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not save a copy to Downloads. Try again.'**
   String get expSaveCopyFailed;
+
+  /// No description provided for @commonUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get commonUndo;
+
+  /// No description provided for @syncMarkReviewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark reviewed'**
+  String get syncMarkReviewed;
+
+  /// No description provided for @syncRemovedOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from the list'**
+  String get syncRemovedOne;
+
+  /// No description provided for @syncReviewedOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as reviewed'**
+  String get syncReviewedOne;
+
+  /// No description provided for @expDeleteFromPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete from phone'**
+  String get expDeleteFromPhone;
+
+  /// No description provided for @expDeletedFromPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted from this phone. You can download it again.'**
+  String get expDeletedFromPhone;
+
+  /// No description provided for @profDeviceSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Device signed out'**
+  String get profDeviceSignedOut;
+
+  /// No description provided for @expOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'On this phone'**
+  String get expOnPhone;
 }
 
 class _AppLocalizationsDelegate

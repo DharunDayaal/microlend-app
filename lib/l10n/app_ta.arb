@@ -1376,5 +1376,13 @@
   "expStorageBlockedTitle": "சேமிப்பக அனுமதியை வழங்குங்கள்",
   "expStorageBlockedBody": "Downloads-இல் நகல் சேமிக்க சேமிப்பக அனுமதி தேவை, இது இந்தச் செயலிக்கு முடக்கப்பட்டுள்ளது. அமைப்புகளில் அனுமதிகள் பகுதியில் இயக்குங்கள்.",
   "expOpenSettings": "அமைப்புகளைத் திற",
-  "expSaveCopyFailed": "Downloads-இல் நகல் சேமிக்க முடியவில்லை. மீண்டும் முயலுங்கள்."
+  "expSaveCopyFailed": "Downloads-இல் நகல் சேமிக்க முடியவில்லை. மீண்டும் முயலுங்கள்.",
+  "commonUndo": "செயல்தவிர்",
+  "syncMarkReviewed": "சரிபார்த்ததாகக் குறி",
+  "syncRemovedOne": "பட்டியலிலிருந்து நீக்கப்பட்டது",
+  "syncReviewedOne": "சரிபார்த்ததாகக் குறிக்கப்பட்டது",
+  "expDeleteFromPhone": "மொபைலிலிருந்து நீக்கு",
+  "expDeletedFromPhone": "இந்த மொபைலிலிருந்து நீக்கப்பட்டது. மீண்டும் பதிவிறக்கலாம்.",
+  "profDeviceSignedOut": "சாதனம் வெளியேற்றப்பட்டது",
+  "expOnPhone": "இந்த மொபைலில் உள்ளது"
 }
