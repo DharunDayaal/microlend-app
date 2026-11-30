@@ -59,7 +59,4 @@ class ProfileRemoteDataSource {
     ApiEndpoints.admins,
     query: {'status': status, 'page': page, 'limit': limit},
   );
-
-  Future<dynamic> updateLimits(Map<String, double> changes) =>
-      _api.patch(ApiEndpoints.settingsLimits, data: changes);
 }

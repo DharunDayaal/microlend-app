@@ -115,9 +115,6 @@ class FakeProfileRepository implements ProfileRepository {
 
   @override
   Future<void> deleteAllSessions() => throw UnimplementedError();
-  @override
-  Future<void> updateLimits(Map<String, double> changes) =>
-      throw UnimplementedError();
 }
 
 /// Holds GET /me/team (and admin decisions) until [gate] completes.

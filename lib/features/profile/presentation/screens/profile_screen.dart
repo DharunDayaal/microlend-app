@@ -8,6 +8,7 @@ import 'package:micro_lending_app/shared/widgets/app_button.dart';
 import 'package:micro_lending_app/shared/widgets/app_icon_button.dart';
 import 'package:micro_lending_app/shared/widgets/state_views.dart';
 import 'package:micro_lending_app/features/profile/domain/entities/profile.dart';
+import 'package:micro_lending_app/features/settings/presentation/app_settings_controller.dart';
 import 'package:micro_lending_app/features/auth/presentation/controllers/auth_actions.dart';
 import 'package:micro_lending_app/features/auth/data/auth_providers.dart';
 import 'package:micro_lending_app/features/profile/presentation/controllers/profile_controller.dart';
@@ -152,17 +153,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
-  Future<void> _editLimits() async {
-    final lim = _c.profile.data?.limits ?? ProfileLimits.fallback;
-    final done = await showProfileSheet<bool>(
-      context,
-      (_) => EditLimitsSheet(limits: lim, onSave: _c.updateLimits),
-    );
-    if (done == true && mounted) {
-      AppSnackbar.success(context, context.l10n.profLimitsUpdated);
-    }
-  }
-
   Future<void> _logout() async {
     final ok = await DialogHelper.confirm(
       context,
@@ -229,6 +219,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
     final section = _c.profile;
     final p = section.data;
+    final limits = ref.watch(appSettingsProvider).limits;
 
     if (p == null) {
       if (section.loading) {
@@ -271,6 +262,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           AppGap.h16,
           DefaultsCard(
             p: p,
+            limits: limits,
             onSave: _c.saveDefaults,
             onDirty: (v) => _setDirty('defaults', v),
           ),
@@ -299,7 +291,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               onAllAdmins: () {
                 context.push(AppRoutes.manageAdmins);
               },
-              onEditLimits: _editLimits,
+              limits: limits,
+              onOpenSettings: () => context.push(AppRoutes.orgSettings),
             ),
           ],
           AppGap.h16,

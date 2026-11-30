@@ -36,7 +36,7 @@ class NetSnapshot {
   final int failed;
   final int flagged;
 
-  /// Waiting payments close to the server's 7-day limit, and the earliest
+  /// Waiting payments close to the server's age limit (settings.offline), and the earliest
   /// of their deadlines.
   final int expiring;
   final DateTime? firstDeadline;
@@ -159,7 +159,7 @@ class _ConnectionFrameState extends ConsumerState<ConnectionFrame> {
   NetSnapshot _last = const NetSnapshot();
   Timer? _hide;
 
-  /// The 7-day check depends on the date, so look again on resume.
+  /// The age-limit check depends on the date, so look again on resume.
   late final AppLifecycleListener _lifecycle;
 
   NetSnapshot _snapshot() => NetSnapshot.of(

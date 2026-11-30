@@ -1,3 +1,5 @@
+import 'package:micro_lending_app/features/settings/presentation/app_settings_controller.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -166,8 +168,12 @@ class ProfileController extends Notifier<ProfileState> {
 
   Future<void> loadProfile({bool silent = false}) =>
       _run((s) => s.profile, (s, v) => s.copyWith(profile: v), () async {
+        // read before the await: the screen may close meanwhile
+        final session = ref.read(sessionProvider.notifier);
+        final settings = ref.read(appSettingsProvider.notifier);
         final p = await ref.read(profileRepositoryProvider).getProfile();
-        unawaited(ref.read(sessionProvider.notifier).setUser(p.toAdminUser()));
+        unawaited(session.setUser(p.toAdminUser()));
+        if (p.settings != null) settings.apply(p.settings!);
         return p;
       }, silent: silent);
 
@@ -380,16 +386,6 @@ class ProfileController extends Notifier<ProfileState> {
       }
       unawaited(loadPendingAdmins(silent: true));
       unawaited(loadTeam(silent: true));
-      return null;
-    } on ApiException catch (e) {
-      return e.message;
-    }
-  }
-
-  Future<String?> updateLimits(Map<String, double> changes) async {
-    try {
-      await ref.read(profileRepositoryProvider).updateLimits(changes);
-      unawaited(loadProfile(silent: true)); // limits live inside the profile
       return null;
     } on ApiException catch (e) {
       return e.message;

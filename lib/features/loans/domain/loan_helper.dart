@@ -1,3 +1,4 @@
+import 'package:micro_lending_app/features/settings/domain/app_settings.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/loan.dart';
 
 class LoanBreakdown {
@@ -58,8 +59,13 @@ class RecoveryProgress {
 class LoanHelper {
   LoanHelper._();
 
-  /// Same rule as the backend: total_weeks = round(total_months * 4)
-  static int totalWeeksFromMonths(double months) => (months * 4).round();
+  /// Same rule as the backend:
+  /// total_weeks = round(total_months × settings.schedule.weeks_per_month).
+  /// Only for previews: an issued loan keeps the total_weeks the server
+  /// stored.
+  static int totalWeeksFromMonths(double months, {double? weeksPerMonth}) =>
+      (months * (weeksPerMonth ?? AppSettings.current.schedule.weeksPerMonth))
+          .round();
 
   /// Live preview while the admin fills the issue-loan form.
   /// ASSUMPTION: fee and interest are both a percentage of principal;
@@ -99,16 +105,19 @@ class LoanHelper {
       _dateOnly(issuedAt).add(Duration(days: week * 7));
 
   /// Same rule as the backend read-time check: only an ACTIVE loan with
-  /// money outstanding, past issued_at + total_weeks.
+  /// money outstanding, past issued_at + (total_weeks + grace weeks).
+  /// [graceWeeks] defaults to settings.schedule.overdue_grace_weeks.
   static bool isOverdue({
     required DateTime issuedAt,
     required int totalWeeks,
     required bool isActive,
     required double balance,
+    int? graceWeeks,
     DateTime? now,
   }) {
     if (!isActive || balance <= 0) return false;
-    final end = dueDateForWeek(issuedAt, totalWeeks);
+    final grace = graceWeeks ?? AppSettings.current.schedule.overdueGraceWeeks;
+    final end = dueDateForWeek(issuedAt, totalWeeks + grace);
     return _dateOnly(now ?? DateTime.now()).isAfter(end);
   }
 

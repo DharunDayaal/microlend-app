@@ -471,10 +471,6 @@ class AppLocalizationsTa extends AppLocalizations {
   String get approvalReviewTimeframe => 'பரிசீலனைக் காலம்';
 
   @override
-  String get approvalTypicalTime =>
-      'வழக்கமான பரிசீலனை நேரம்: 24-48 வேலை நேரங்கள்';
-
-  @override
   String get resetTitle => 'கடவுச்சொல் மீட்டமைப்பு';
 
   @override
@@ -734,9 +730,6 @@ class AppLocalizationsTa extends AppLocalizations {
   String termsMonthsCount(String months) {
     return '$months மாதங்கள் ';
   }
-
-  @override
-  String get termsTimesFourWeeks => 'x 4 வாரங்கள் = ';
 
   @override
   String termsWeeklyCollections(int weeks) {
@@ -3576,9 +3569,6 @@ class AppLocalizationsTa extends AppLocalizations {
   String get empGenerate => 'உருவாக்கு';
 
   @override
-  String get empMin8 => 'குறைந்தது 8 எழுத்துகள் பயன்படுத்தவும்';
-
-  @override
   String get empHide => 'மறை';
 
   @override
@@ -3914,9 +3904,6 @@ class AppLocalizationsTa extends AppLocalizations {
   String get profAdminRejected => 'நிர்வாகி நிராகரிக்கப்பட்டார்.';
 
   @override
-  String get profLimitsUpdated => 'வரம்புகள் புதுப்பிக்கப்பட்டன.';
-
-  @override
   String get profDiscardChanges => 'மாற்றங்களை நிராகரிக்கவா?';
 
   @override
@@ -4020,32 +4007,6 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get profMaxInterest => 'அதிகபட்ச வட்டி (%)';
-
-  @override
-  String get profMinPrincipalExceeds =>
-      'குறைந்தபட்ச அசல் அதிகபட்ச அசலை விட அதிகமாக இருக்கக்கூடாது';
-
-  @override
-  String get profMinTermExceeds =>
-      'குறைந்தபட்சக் காலம் அதிகபட்சக் காலத்தை விட அதிகமாக இருக்கக்கூடாது';
-
-  @override
-  String get profChangeOneLimit => 'குறைந்தது ஒரு வரம்பையாவது மாற்றவும்';
-
-  @override
-  String get profLoanLimits => 'கடன் வரம்புகள்';
-
-  @override
-  String get profLimitsNote =>
-      'ஏற்கனவே உள்ள நிர்வாகி இயல்புகள் மாற்றப்படாது. அடுத்த முறை இயல்புகள் சேமிக்கப்படும்போது கடுமையான வரம்பு பொருந்தும்.';
-
-  @override
-  String get profPositiveNumber => 'நேர்மறை எண்ணை உள்ளிடவும்';
-
-  @override
-  String profMustBeOrLess(String max) {
-    return '$max அல்லது அதற்குக் குறைவாக இருக்க வேண்டும்';
-  }
 
   @override
   String get profSaveLimits => 'வரம்புகளைச் சேமி';
@@ -4237,9 +4198,6 @@ class AppLocalizationsTa extends AppLocalizations {
   ) {
     return 'அசல் $minP முதல் $maxP வரை\nகாலம் $minM முதல் $maxM மாதங்கள்\nகட்டணம் $fee% வரை • வட்டி $interest% வரை';
   }
-
-  @override
-  String get pcEditLimits => 'கடன் வரம்புகளைத் திருத்து';
 
   @override
   String get pcApp => 'செயலி';
@@ -4962,4 +4920,190 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get manApproveMessage =>
       'அவர் உள்நுழைந்து செயலியைப் பயன்படுத்த முடியும்.';
+
+  @override
+  String termsTimesWeeks(String weeks) {
+    return 'x $weeks வாரங்கள் = ';
+  }
+
+  @override
+  String approvalTypicalHours(int min, int max) {
+    return 'வழக்கமான பரிசீலனை நேரம்: $min-$max வேலை நேரங்கள்';
+  }
+
+  @override
+  String get setTitle => 'செயலி அமைப்புகள்';
+
+  @override
+  String get setIntro =>
+      'இவை நிறுவனத்தில் உள்ள அனைவருக்கும் பொருந்தும். சூப்பர் நிர்வாகி மட்டுமே இவற்றை மாற்ற முடியும்.';
+
+  @override
+  String setVersion(int version, String date) {
+    return 'பதிப்பு $version · மாற்றியது $date';
+  }
+
+  @override
+  String get setNotAllowed =>
+      'சூப்பர் நிர்வாகி மட்டுமே இந்த அமைப்புகளை மாற்ற முடியும்.';
+
+  @override
+  String get setSave => 'மாற்றங்களைச் சேமி';
+
+  @override
+  String get setSaved => 'அமைப்புகள் சேமிக்கப்பட்டன';
+
+  @override
+  String get setFixErrors =>
+      'சில மதிப்புகள் சரியில்லை. குறிக்கப்பட்ட புலங்களைச் சரிபாருங்கள்.';
+
+  @override
+  String get setConflictTitle => 'வேறொருவர் மாற்றியுள்ளார்';
+
+  @override
+  String get setConflictBody =>
+      'மற்றொரு நிர்வாகி முதலில் சேமித்துவிட்டார். சமீபத்திய மதிப்புகள் இப்போது காட்டப்படுகின்றன; உங்கள் மாற்றத்தை மீண்டும் செய்யுங்கள்.';
+
+  @override
+  String get setEnterNumber => 'ஒரு எண்ணை உள்ளிடுங்கள்';
+
+  @override
+  String get setWholeNumber => 'முழு எண்ணை உள்ளிடுங்கள்';
+
+  @override
+  String get setListFormat =>
+      'காற்புள்ளியால் பிரித்து 1 முதல் 6 எண்களை உள்ளிடுங்கள்';
+
+  @override
+  String get setListDuplicate =>
+      'ஒவ்வொரு மதிப்பையும் ஒருமுறை மட்டும் பயன்படுத்துங்கள்';
+
+  @override
+  String get setSecLimits => 'கடன் வரம்புகள்';
+
+  @override
+  String get setSecLimitsHelp =>
+      'ஒவ்வொரு கடனும் இவற்றுக்குள் இருக்க வேண்டும். கடன் வழங்கும்போது சர்வர் சரிபார்க்கும்.';
+
+  @override
+  String get setSecDefaults => 'தொடக்கக் கடன் விதிமுறைகள்';
+
+  @override
+  String get setSecDefaultsHelp =>
+      'இனி பதிவு செய்யும் கணக்குகளுக்கு. ஏற்கனவே உள்ள கணக்குகள் தங்களுடையதையே வைத்திருக்கும்.';
+
+  @override
+  String get setSecPresets => 'விரைவுத் தேர்வுகள்';
+
+  @override
+  String get setSecPresetsHelp =>
+      'விகிதம் மற்றும் காலத்தைத் தேர்வு செய்யும்போது காட்டப்படும் சிப்கள். ஒவ்வொன்றிலும் 1 முதல் 6 மதிப்புகள், காற்புள்ளியால் பிரிக்கவும்.';
+
+  @override
+  String get setSecSchedule => 'கடன் அட்டவணை';
+
+  @override
+  String get setSecScheduleHelp =>
+      'மாதத்திற்கான வாரங்கள் புதிய கடன்களை மட்டுமே மாற்றும். சலுகை வாரங்கள் அனைத்து கடன்களுக்கும் உடனே பொருந்தும்.';
+
+  @override
+  String get setSecOffline => 'ஆஃப்லைன் கட்டணங்கள்';
+
+  @override
+  String get setSecOfflineHelp =>
+      'இணையம் இல்லாமல் பதிவு செய்த கட்டணம் ஒத்திசைக்க எவ்வளவு காலம் காத்திருக்கலாம்.';
+
+  @override
+  String get setSecAuth => 'உள்நுழைவு மற்றும் கடவுச்சொற்கள்';
+
+  @override
+  String get setSecAuthHelp =>
+      'கடவுச்சொல் விதிகள் புதிய கடவுச்சொற்களுக்கு மட்டுமே; பழையவை தொடர்ந்து செயல்படும்.';
+
+  @override
+  String get setDefInterest => 'வட்டி (%)';
+
+  @override
+  String get setDefFee => 'முன்கட்டணம் (%)';
+
+  @override
+  String get setDefMonths => 'காலம் (மாதங்கள்)';
+
+  @override
+  String get setPreInterest => 'வட்டி சிப்கள் (%)';
+
+  @override
+  String get setPreFee => 'முன்கட்டண சிப்கள் (%)';
+
+  @override
+  String get setPreMonths => 'கால சிப்கள் (மாதங்கள்)';
+
+  @override
+  String get setPrePreview => 'முன்னோட்டத்தில் மாதிரிக் கடன் (₹)';
+
+  @override
+  String get setWeeksPerMonth => 'மாதத்திற்கான வாரங்கள்';
+
+  @override
+  String get setWeeksPerMonthHelp =>
+      '4 முதல் 4.35. மொத்த வாரங்கள் = மாதங்கள் × இது, முழுமையாக்கப்பட்டது.';
+
+  @override
+  String get setGraceWeeks => 'தாமதச் சலுகை (வாரங்கள்)';
+
+  @override
+  String get setGraceWeeksHelp =>
+      '0 முதல் 8. கடைசி தவணைக்குப் பிறகு இத்தனை வாரங்களில் கடன் தாமதமாகும்.';
+
+  @override
+  String get setMaxAge => 'கட்டணம் ஒத்திசைக்கக் காத்திருக்கும் நாட்கள்';
+
+  @override
+  String get setMaxAgeHelp =>
+      '1 முதல் 30. இதைவிடப் பழைய கட்டணங்களைச் சர்வர் ஏற்காது.';
+
+  @override
+  String get setWarnBefore => 'எத்தனை நாட்களுக்கு முன் எச்சரிக்க வேண்டும்';
+
+  @override
+  String get setWarnBeforeHelp => 'மேலே உள்ள காத்திருப்பை விடக் குறைவாக.';
+
+  @override
+  String get setOtpWait =>
+      'குறியீட்டை மீண்டும் அனுப்பக் காத்திருப்பு (வினாடிகள்)';
+
+  @override
+  String get setOtpWaitHelp => '15 முதல் 300.';
+
+  @override
+  String get setOtpStep =>
+      'ஒவ்வொரு மறு அனுப்புதலுக்கும் கூடுதல் காத்திருப்பு (வினாடிகள்)';
+
+  @override
+  String get setOtpStepHelp => '0 முதல் 300.';
+
+  @override
+  String get setPwMin => 'கடவுச்சொல்லின் குறைந்தபட்ச நீளம்';
+
+  @override
+  String get setPwMinHelp => '6 முதல் 64 எழுத்துகள்.';
+
+  @override
+  String get setPwUpper => 'பெரிய எழுத்து தேவை';
+
+  @override
+  String get setPwNumber => 'எண் தேவை';
+
+  @override
+  String get setPwSymbol => 'குறியீடு தேவை';
+
+  @override
+  String get setReviewMin => 'அங்கீகாரப் பரிசீலனை, குறைந்தது (மணிநேரம்)';
+
+  @override
+  String get setReviewMax => 'அங்கீகாரப் பரிசீலனை, அதிகபட்சம் (மணிநேரம்)';
+
+  @override
+  String get setReviewHelp =>
+      'அங்கீகாரத்திற்காகக் காத்திருக்கும் புதிய கணக்குகளுக்குக் காட்டப்படும்.';
 }

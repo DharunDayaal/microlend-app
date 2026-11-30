@@ -860,12 +860,6 @@ abstract class AppLocalizations {
   /// **'REVIEW TIMEFRAME'**
   String get approvalReviewTimeframe;
 
-  /// No description provided for @approvalTypicalTime.
-  ///
-  /// In en, this message translates to:
-  /// **'Typical review time: 24-48 business hours'**
-  String get approvalTypicalTime;
-
   /// No description provided for @resetTitle.
   ///
   /// In en, this message translates to:
@@ -1327,12 +1321,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{months} months '**
   String termsMonthsCount(String months);
-
-  /// No description provided for @termsTimesFourWeeks.
-  ///
-  /// In en, this message translates to:
-  /// **'x 4 weeks = '**
-  String get termsTimesFourWeeks;
 
   /// No description provided for @termsWeeklyCollections.
   ///
@@ -6129,12 +6117,6 @@ abstract class AppLocalizations {
   /// **'Generate'**
   String get empGenerate;
 
-  /// No description provided for @empMin8.
-  ///
-  /// In en, this message translates to:
-  /// **'Use at least 8 characters'**
-  String get empMin8;
-
   /// No description provided for @empHide.
   ///
   /// In en, this message translates to:
@@ -6693,12 +6675,6 @@ abstract class AppLocalizations {
   /// **'Admin rejected.'**
   String get profAdminRejected;
 
-  /// No description provided for @profLimitsUpdated.
-  ///
-  /// In en, this message translates to:
-  /// **'Limits updated.'**
-  String get profLimitsUpdated;
-
   /// No description provided for @profDiscardChanges.
   ///
   /// In en, this message translates to:
@@ -6896,48 +6872,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Maximum interest (%)'**
   String get profMaxInterest;
-
-  /// No description provided for @profMinPrincipalExceeds.
-  ///
-  /// In en, this message translates to:
-  /// **'Minimum principal cannot exceed maximum principal'**
-  String get profMinPrincipalExceeds;
-
-  /// No description provided for @profMinTermExceeds.
-  ///
-  /// In en, this message translates to:
-  /// **'Minimum term cannot exceed maximum term'**
-  String get profMinTermExceeds;
-
-  /// No description provided for @profChangeOneLimit.
-  ///
-  /// In en, this message translates to:
-  /// **'Change at least one limit'**
-  String get profChangeOneLimit;
-
-  /// No description provided for @profLoanLimits.
-  ///
-  /// In en, this message translates to:
-  /// **'Loan limits'**
-  String get profLoanLimits;
-
-  /// No description provided for @profLimitsNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Existing admin defaults are not rewritten. A tighter limit applies the next time defaults are saved.'**
-  String get profLimitsNote;
-
-  /// No description provided for @profPositiveNumber.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a positive number'**
-  String get profPositiveNumber;
-
-  /// No description provided for @profMustBeOrLess.
-  ///
-  /// In en, this message translates to:
-  /// **'Must be {max} or less'**
-  String profMustBeOrLess(String max);
 
   /// No description provided for @profSaveLimits.
   ///
@@ -7257,12 +7191,6 @@ abstract class AppLocalizations {
     String fee,
     String interest,
   );
-
-  /// No description provided for @pcEditLimits.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit loan limits'**
-  String get pcEditLimits;
 
   /// No description provided for @pcApp.
   ///
@@ -8445,6 +8373,330 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'They will be able to sign in and use the app.'**
   String get manApproveMessage;
+
+  /// No description provided for @termsTimesWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'x {weeks} weeks = '**
+  String termsTimesWeeks(String weeks);
+
+  /// No description provided for @approvalTypicalHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Typical review time: {min}-{max} business hours'**
+  String approvalTypicalHours(int min, int max);
+
+  /// No description provided for @setTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App settings'**
+  String get setTitle;
+
+  /// No description provided for @setIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'These apply to everyone in the organization. Only a super admin can change them.'**
+  String get setIntro;
+
+  /// No description provided for @setVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} · changed {date}'**
+  String setVersion(int version, String date);
+
+  /// No description provided for @setNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a super admin can change these settings.'**
+  String get setNotAllowed;
+
+  /// No description provided for @setSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get setSave;
+
+  /// No description provided for @setSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings saved'**
+  String get setSaved;
+
+  /// No description provided for @setFixErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'Some values are not valid. Check the highlighted fields.'**
+  String get setFixErrors;
+
+  /// No description provided for @setConflictTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed by someone else'**
+  String get setConflictTitle;
+
+  /// No description provided for @setConflictBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Another admin saved the settings first. The latest values are now shown; make your change again.'**
+  String get setConflictBody;
+
+  /// No description provided for @setEnterNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number'**
+  String get setEnterNumber;
+
+  /// No description provided for @setWholeNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number'**
+  String get setWholeNumber;
+
+  /// No description provided for @setListFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 1 to 6 numbers separated by commas'**
+  String get setListFormat;
+
+  /// No description provided for @setListDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Use each value only once'**
+  String get setListDuplicate;
+
+  /// No description provided for @setSecLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'Loan limits'**
+  String get setSecLimits;
+
+  /// No description provided for @setSecLimitsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Every loan must fit these. The server checks them when a loan is issued.'**
+  String get setSecLimitsHelp;
+
+  /// No description provided for @setSecDefaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting loan terms'**
+  String get setSecDefaults;
+
+  /// No description provided for @setSecDefaultsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For accounts registered from now on. Existing accounts keep their own.'**
+  String get setSecDefaultsHelp;
+
+  /// No description provided for @setSecPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick picks'**
+  String get setSecPresets;
+
+  /// No description provided for @setSecPresetsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The chips shown when picking rates and terms. 1 to 6 values each, separated by commas.'**
+  String get setSecPresetsHelp;
+
+  /// No description provided for @setSecSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Loan schedule'**
+  String get setSecSchedule;
+
+  /// No description provided for @setSecScheduleHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Weeks per month changes new loans only. Grace weeks apply to all loans straight away.'**
+  String get setSecScheduleHelp;
+
+  /// No description provided for @setSecOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline payments'**
+  String get setSecOffline;
+
+  /// No description provided for @setSecOfflineHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'How long a payment recorded without internet can wait to sync.'**
+  String get setSecOfflineHelp;
+
+  /// No description provided for @setSecAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in and passwords'**
+  String get setSecAuth;
+
+  /// No description provided for @setSecAuthHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Password rules apply to new passwords only; existing ones keep working.'**
+  String get setSecAuthHelp;
+
+  /// No description provided for @setDefInterest.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest (%)'**
+  String get setDefInterest;
+
+  /// No description provided for @setDefFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Upfront fee (%)'**
+  String get setDefFee;
+
+  /// No description provided for @setDefMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Term (months)'**
+  String get setDefMonths;
+
+  /// No description provided for @setPreInterest.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest chips (%)'**
+  String get setPreInterest;
+
+  /// No description provided for @setPreFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Upfront fee chips (%)'**
+  String get setPreFee;
+
+  /// No description provided for @setPreMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Term chips (months)'**
+  String get setPreMonths;
+
+  /// No description provided for @setPrePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample loan in previews (₹)'**
+  String get setPrePreview;
+
+  /// No description provided for @setWeeksPerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Weeks per month'**
+  String get setWeeksPerMonth;
+
+  /// No description provided for @setWeeksPerMonthHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'4 to 4.35. Total weeks = months × this, rounded.'**
+  String get setWeeksPerMonthHelp;
+
+  /// No description provided for @setGraceWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue grace (weeks)'**
+  String get setGraceWeeks;
+
+  /// No description provided for @setGraceWeeksHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'0 to 8. A loan turns overdue this many weeks after its last instalment.'**
+  String get setGraceWeeksHelp;
+
+  /// No description provided for @setMaxAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment can wait to sync (days)'**
+  String get setMaxAge;
+
+  /// No description provided for @setMaxAgeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'1 to 30. The server refuses older payments.'**
+  String get setMaxAgeHelp;
+
+  /// No description provided for @setWarnBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn collectors before (days)'**
+  String get setWarnBefore;
+
+  /// No description provided for @setWarnBeforeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Less than the wait above.'**
+  String get setWarnBeforeHelp;
+
+  /// No description provided for @setOtpWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait before resending a code (seconds)'**
+  String get setOtpWait;
+
+  /// No description provided for @setOtpWaitHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'15 to 300.'**
+  String get setOtpWaitHelp;
+
+  /// No description provided for @setOtpStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra wait per resend (seconds)'**
+  String get setOtpStep;
+
+  /// No description provided for @setOtpStepHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'0 to 300.'**
+  String get setOtpStepHelp;
+
+  /// No description provided for @setPwMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum password length'**
+  String get setPwMin;
+
+  /// No description provided for @setPwMinHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'6 to 64 characters.'**
+  String get setPwMinHelp;
+
+  /// No description provided for @setPwUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs an uppercase letter'**
+  String get setPwUpper;
+
+  /// No description provided for @setPwNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a number'**
+  String get setPwNumber;
+
+  /// No description provided for @setPwSymbol.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a symbol'**
+  String get setPwSymbol;
+
+  /// No description provided for @setReviewMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Approval review, from (hours)'**
+  String get setReviewMin;
+
+  /// No description provided for @setReviewMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Approval review, up to (hours)'**
+  String get setReviewMax;
+
+  /// No description provided for @setReviewHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown to new accounts waiting for approval.'**
+  String get setReviewHelp;
 }
 
 class _AppLocalizationsDelegate

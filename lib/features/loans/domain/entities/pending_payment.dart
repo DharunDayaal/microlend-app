@@ -1,3 +1,4 @@
+import 'package:micro_lending_app/features/settings/domain/app_settings.dart';
 import 'package:flutter/foundation.dart';
 
 /// A payment saved on this phone that the server has not confirmed yet.
@@ -44,11 +45,15 @@ class PendingPayment {
     this.flags = const [],
   });
 
-  /// The server's limit on `collected_at` age; older payments are refused.
-  static const syncDeadline = Duration(days: 7);
+  /// The server's limit on `collected_at` age; older payments are refused
+  /// (settings.offline.payment_max_age_days).
+  static Duration get syncDeadline =>
+      Duration(days: AppSettings.current.offline.paymentMaxAgeDays);
 
-  /// Warn this long before [syncDeadline].
-  static const warnBefore = Duration(days: 2);
+  /// Warn this long before [syncDeadline]
+  /// (settings.offline.payment_warn_before_days).
+  static Duration get warnBefore =>
+      Duration(days: AppSettings.current.offline.paymentWarnBeforeDays);
 
   bool get isFailed => failure != null;
   bool get isFlagged => flags.isNotEmpty;

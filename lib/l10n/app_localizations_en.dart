@@ -470,9 +470,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get approvalReviewTimeframe => 'REVIEW TIMEFRAME';
 
   @override
-  String get approvalTypicalTime => 'Typical review time: 24-48 business hours';
-
-  @override
   String get resetTitle => 'Password Reset';
 
   @override
@@ -731,9 +728,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String termsMonthsCount(String months) {
     return '$months months ';
   }
-
-  @override
-  String get termsTimesFourWeeks => 'x 4 weeks = ';
 
   @override
   String termsWeeklyCollections(int weeks) {
@@ -3550,9 +3544,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get empGenerate => 'Generate';
 
   @override
-  String get empMin8 => 'Use at least 8 characters';
-
-  @override
   String get empHide => 'Hide';
 
   @override
@@ -3886,9 +3877,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profAdminRejected => 'Admin rejected.';
 
   @override
-  String get profLimitsUpdated => 'Limits updated.';
-
-  @override
   String get profDiscardChanges => 'Discard changes?';
 
   @override
@@ -3991,31 +3979,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profMaxInterest => 'Maximum interest (%)';
-
-  @override
-  String get profMinPrincipalExceeds =>
-      'Minimum principal cannot exceed maximum principal';
-
-  @override
-  String get profMinTermExceeds => 'Minimum term cannot exceed maximum term';
-
-  @override
-  String get profChangeOneLimit => 'Change at least one limit';
-
-  @override
-  String get profLoanLimits => 'Loan limits';
-
-  @override
-  String get profLimitsNote =>
-      'Existing admin defaults are not rewritten. A tighter limit applies the next time defaults are saved.';
-
-  @override
-  String get profPositiveNumber => 'Enter a positive number';
-
-  @override
-  String profMustBeOrLess(String max) {
-    return 'Must be $max or less';
-  }
 
   @override
   String get profSaveLimits => 'Save limits';
@@ -4207,9 +4170,6 @@ class AppLocalizationsEn extends AppLocalizations {
   ) {
     return 'Principal $minP to $maxP\nTerm $minM to $maxM months\nFee up to $fee% • Interest up to $interest%';
   }
-
-  @override
-  String get pcEditLimits => 'Edit loan limits';
 
   @override
   String get pcApp => 'App';
@@ -4919,4 +4879,183 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get manApproveMessage =>
       'They will be able to sign in and use the app.';
+
+  @override
+  String termsTimesWeeks(String weeks) {
+    return 'x $weeks weeks = ';
+  }
+
+  @override
+  String approvalTypicalHours(int min, int max) {
+    return 'Typical review time: $min-$max business hours';
+  }
+
+  @override
+  String get setTitle => 'App settings';
+
+  @override
+  String get setIntro =>
+      'These apply to everyone in the organization. Only a super admin can change them.';
+
+  @override
+  String setVersion(int version, String date) {
+    return 'Version $version · changed $date';
+  }
+
+  @override
+  String get setNotAllowed => 'Only a super admin can change these settings.';
+
+  @override
+  String get setSave => 'Save changes';
+
+  @override
+  String get setSaved => 'Settings saved';
+
+  @override
+  String get setFixErrors =>
+      'Some values are not valid. Check the highlighted fields.';
+
+  @override
+  String get setConflictTitle => 'Changed by someone else';
+
+  @override
+  String get setConflictBody =>
+      'Another admin saved the settings first. The latest values are now shown; make your change again.';
+
+  @override
+  String get setEnterNumber => 'Enter a number';
+
+  @override
+  String get setWholeNumber => 'Enter a whole number';
+
+  @override
+  String get setListFormat => 'Enter 1 to 6 numbers separated by commas';
+
+  @override
+  String get setListDuplicate => 'Use each value only once';
+
+  @override
+  String get setSecLimits => 'Loan limits';
+
+  @override
+  String get setSecLimitsHelp =>
+      'Every loan must fit these. The server checks them when a loan is issued.';
+
+  @override
+  String get setSecDefaults => 'Starting loan terms';
+
+  @override
+  String get setSecDefaultsHelp =>
+      'For accounts registered from now on. Existing accounts keep their own.';
+
+  @override
+  String get setSecPresets => 'Quick picks';
+
+  @override
+  String get setSecPresetsHelp =>
+      'The chips shown when picking rates and terms. 1 to 6 values each, separated by commas.';
+
+  @override
+  String get setSecSchedule => 'Loan schedule';
+
+  @override
+  String get setSecScheduleHelp =>
+      'Weeks per month changes new loans only. Grace weeks apply to all loans straight away.';
+
+  @override
+  String get setSecOffline => 'Offline payments';
+
+  @override
+  String get setSecOfflineHelp =>
+      'How long a payment recorded without internet can wait to sync.';
+
+  @override
+  String get setSecAuth => 'Sign-in and passwords';
+
+  @override
+  String get setSecAuthHelp =>
+      'Password rules apply to new passwords only; existing ones keep working.';
+
+  @override
+  String get setDefInterest => 'Interest (%)';
+
+  @override
+  String get setDefFee => 'Upfront fee (%)';
+
+  @override
+  String get setDefMonths => 'Term (months)';
+
+  @override
+  String get setPreInterest => 'Interest chips (%)';
+
+  @override
+  String get setPreFee => 'Upfront fee chips (%)';
+
+  @override
+  String get setPreMonths => 'Term chips (months)';
+
+  @override
+  String get setPrePreview => 'Sample loan in previews (₹)';
+
+  @override
+  String get setWeeksPerMonth => 'Weeks per month';
+
+  @override
+  String get setWeeksPerMonthHelp =>
+      '4 to 4.35. Total weeks = months × this, rounded.';
+
+  @override
+  String get setGraceWeeks => 'Overdue grace (weeks)';
+
+  @override
+  String get setGraceWeeksHelp =>
+      '0 to 8. A loan turns overdue this many weeks after its last instalment.';
+
+  @override
+  String get setMaxAge => 'Payment can wait to sync (days)';
+
+  @override
+  String get setMaxAgeHelp => '1 to 30. The server refuses older payments.';
+
+  @override
+  String get setWarnBefore => 'Warn collectors before (days)';
+
+  @override
+  String get setWarnBeforeHelp => 'Less than the wait above.';
+
+  @override
+  String get setOtpWait => 'Wait before resending a code (seconds)';
+
+  @override
+  String get setOtpWaitHelp => '15 to 300.';
+
+  @override
+  String get setOtpStep => 'Extra wait per resend (seconds)';
+
+  @override
+  String get setOtpStepHelp => '0 to 300.';
+
+  @override
+  String get setPwMin => 'Minimum password length';
+
+  @override
+  String get setPwMinHelp => '6 to 64 characters.';
+
+  @override
+  String get setPwUpper => 'Needs an uppercase letter';
+
+  @override
+  String get setPwNumber => 'Needs a number';
+
+  @override
+  String get setPwSymbol => 'Needs a symbol';
+
+  @override
+  String get setReviewMin => 'Approval review, from (hours)';
+
+  @override
+  String get setReviewMax => 'Approval review, up to (hours)';
+
+  @override
+  String get setReviewHelp => 'Shown to new accounts waiting for approval.';
 }

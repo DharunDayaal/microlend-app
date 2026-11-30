@@ -44,7 +44,4 @@ abstract interface class ProfileRepository {
     int page = 1,
     int limit = 5,
   });
-
-  /// Platform loan limits (SUPER_ADMIN).
-  Future<void> updateLimits(Map<String, double> changes);
 }

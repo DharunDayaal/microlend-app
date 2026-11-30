@@ -113,9 +113,4 @@ class ProfileRepositoryImpl implements ProfileRepository {
     'admins',
     AdminAccountDto.fromJson,
   );
-
-  @override
-  Future<void> updateLimits(Map<String, double> changes) async {
-    await _remote.updateLimits(changes);
-  }
 }

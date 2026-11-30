@@ -1,5 +1,5 @@
 import 'package:micro_lending_app/shared/session/models/user_role.dart';
-import 'package:micro_lending_app/shared/session/models/profile_limits.dart';
+import 'package:micro_lending_app/features/settings/domain/app_settings.dart';
 export 'package:micro_lending_app/shared/session/models/profile_limits.dart';
 
 /// The signed-in user's own profile and the profile screen's data. Plain
@@ -21,7 +21,9 @@ class UserProfile {
   final bool canEditDefaults;
   final String? adminId;
   final DateTime? createdAt;
-  final ProfileLimits limits;
+
+  /// The organization settings sent with GET /api/me; null when absent.
+  final AppSettings? settings;
   final Map<String, dynamic> raw; // turned into the session user (toAdminUser)
 
   const UserProfile({
@@ -41,7 +43,7 @@ class UserProfile {
     required this.canEditDefaults,
     required this.adminId,
     required this.createdAt,
-    required this.limits,
+    this.settings,
     required this.raw,
   });
 

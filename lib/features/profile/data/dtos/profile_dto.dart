@@ -2,6 +2,7 @@ import 'package:micro_lending_app/core/utils/formatters/date_formatter.dart';
 import 'package:micro_lending_app/core/utils/json_fields.dart';
 import 'package:micro_lending_app/shared/session/models/user_role.dart';
 import 'package:micro_lending_app/features/profile/domain/entities/profile.dart';
+import 'package:micro_lending_app/features/settings/domain/app_settings.dart';
 
 /// JSON -> entity mapping for the profile APIs. Unchanged from the old
 /// `fromJson` factories.
@@ -24,7 +25,9 @@ abstract final class UserProfileDto {
     canEditDefaults: j['can_edit_defaults'] == true,
     adminId: j['admin_id']?.toString(),
     createdAt: DateFormatter.parse(j['created_at']),
-    limits: ProfileLimits.fromJson(jMap(j['limits'])),
+    settings: j['settings'] is Map
+        ? AppSettings.fromJson(jMap(j['settings']))
+        : null,
     raw: j,
   );
 }

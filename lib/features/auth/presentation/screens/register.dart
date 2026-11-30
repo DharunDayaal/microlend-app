@@ -1,3 +1,4 @@
+import 'package:micro_lending_app/features/settings/domain/app_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/rendering.dart';
@@ -59,9 +60,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   bool _isRegistering = false;
   int _step = 0;
   int _strength = 0;
-  double _interestSelected = 10.0;
-  double _feeSelected = 5.0;
-  double _monthSelected = 2.5;
+  // start from the organization's loan defaults (settings)
+  double _interestSelected = AppSettings.current.loanDefaults.interestPercent;
+  double _feeSelected = AppSettings.current.loanDefaults.upfrontFeePercent;
+  double _monthSelected = AppSettings.current.loanDefaults.totalMonths;
+
+  PresetSettings get _presets => AppSettings.current.presets;
+
+  static String _pct(double v) => '${v.toStringAsFixed(1)} %';
 
   @override
   void initState() {
@@ -109,7 +115,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   LoanBreakdown get _loanBreakdown => LoanHelper.breakdown(
-    principal: 10000,
+    principal: _presets.previewPrincipal,
     feePercent: double.tryParse(_feeController.text.trim()) ?? _feeSelected,
     interestPercent:
         double.tryParse(_intrestController.text.trim()) ?? _interestSelected,
@@ -442,10 +448,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                       .withAlpha(AppAlphas.badgeFill),
                                   statusLabelColor: AppColors.progressWarning,
                                   chipOptions: [
-                                    ChipOption(value: 8.0, label: "8.0 %"),
-                                    ChipOption(value: 10.0, label: "10.0 %"),
-                                    ChipOption(value: 12.5, label: "12.5 %"),
-                                    ChipOption(value: 15.5, label: "15.5 %"),
+                                    for (final v in _presets.interestPercent)
+                                      ChipOption(value: v, label: _pct(v)),
                                   ],
                                   prefixIcon: Icons.percent_outlined,
                                   controller: _intrestController,
@@ -470,10 +474,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                   ),
                                   statusLabelColor: AppColors.progressSuccess,
                                   chipOptions: [
-                                    ChipOption(value: 2.5, label: "2.5 %"),
-                                    ChipOption(value: 5.0, label: "5.0 %"),
-                                    ChipOption(value: 7.5, label: "7.5 %"),
-                                    ChipOption(value: 10.0, label: "10.0 %"),
+                                    for (final v in _presets.upfrontFeePercent)
+                                      ChipOption(value: v, label: _pct(v)),
                                   ],
                                   prefixIcon: Icons.receipt_long_outlined,
                                   controller: _feeController,
@@ -499,30 +501,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                   ),
                                   statusLabelColor: AppColors.darkOnSurface,
                                   chipOptions: [
-                                    ChipOption(
-                                      value: 2.0,
-                                      label: context.l10n.termsMonthsShort(
-                                        '2.0',
+                                    for (final m in _presets.totalMonths)
+                                      ChipOption(
+                                        value: m,
+                                        label: context.l10n.termsMonthsShort(
+                                          m.toStringAsFixed(1),
+                                        ),
                                       ),
-                                    ),
-                                    ChipOption(
-                                      value: 2.5,
-                                      label: context.l10n.termsMonthsShort(
-                                        '2.5',
-                                      ),
-                                    ),
-                                    ChipOption(
-                                      value: 3.0,
-                                      label: context.l10n.termsMonthsShort(
-                                        '3.0',
-                                      ),
-                                    ),
-                                    ChipOption(
-                                      value: 4.0,
-                                      label: context.l10n.termsMonthsShort(
-                                        '4.0',
-                                      ),
-                                    ),
                                   ],
                                   prefixIcon: Icons.calendar_month_outlined,
                                   controller: _monthsController,
@@ -597,7 +582,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                             ),
                                             child: Text(
                                               context.l10n.regLoanModel(
-                                                CurrencyFormatter.format(10000),
+                                                CurrencyFormatter.format(
+                                                  _presets.previewPrincipal,
+                                                ),
                                               ),
                                               style: textTheme.labelLarge
                                                   ?.copyWith(
@@ -1451,7 +1438,13 @@ class _TermsContentState extends State<TermsContent> {
                                   _fmt(months),
                                 ),
                               ),
-                              TextSpan(text: context.l10n.termsTimesFourWeeks),
+                              TextSpan(
+                                text: context.l10n.termsTimesWeeks(
+                                  _fmt(
+                                    AppSettings.current.schedule.weeksPerMonth,
+                                  ),
+                                ),
+                              ),
                               TextSpan(
                                 text: context.l10n.termsWeeklyCollections(
                                   weeks ?? 0,

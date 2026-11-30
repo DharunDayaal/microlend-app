@@ -1,3 +1,5 @@
+import 'package:micro_lending_app/features/settings/domain/app_settings.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -44,7 +46,8 @@ class _LoanTermsStepState extends State<LoanTermsStep> {
   bool _showSchedule = false;
 
   static const _principalChips = [5000, 10000, 15000, 20000, 25000];
-  static const _monthChips = [1.5, 2.0, 2.5, 3.0, 4.0];
+  // the organization's month presets (settings)
+  List<double> get _monthChips => AppSettings.current.presets.totalMonths;
 
   void _update(LoanTerms t) {
     setState(() => _terms = t);
@@ -239,7 +242,7 @@ class _LoanTermsStepState extends State<LoanTermsStep> {
                       value: m,
                       label: context.l10n.termsMonthChip(
                         m.toStringAsFixed(1),
-                        (m * 4).round(),
+                        LoanHelper.totalWeeksFromMonths(m),
                       ),
                     ),
                 ],

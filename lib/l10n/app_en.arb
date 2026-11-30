@@ -381,7 +381,6 @@
   "approvalWhatNext": "What to expect next",
   "approvalWhatNextBody": "Your profile is currently under review by the administrator. You will be notified once your account has been approved and activated.",
   "approvalReviewTimeframe": "REVIEW TIMEFRAME",
-  "approvalTypicalTime": "Typical review time: 24-48 business hours",
   "resetTitle": "Password Reset",
   "resetHeading": "Reset your password",
   "resetSubtitle": "Verify your registered email or phone number to create a secure new password for your account.",
@@ -549,7 +548,6 @@
       }
     }
   },
-  "termsTimesFourWeeks": "x 4 weeks = ",
   "termsWeeklyCollections": "{weeks} weekly collections",
   "@termsWeeklyCollections": {
     "placeholders": {
@@ -2686,7 +2684,6 @@
   "empEmailOptional": "Email (optional)",
   "empPassword": "Password",
   "empGenerate": "Generate",
-  "empMin8": "Use at least 8 characters",
   "empHide": "Hide",
   "empShow": "Show",
   "empPasswordsMismatch": "Passwords do not match",
@@ -2960,7 +2957,6 @@
   "profRejectMsg": "The account will be deactivated. It is never deleted.",
   "profAdminApproved": "Admin approved.",
   "profAdminRejected": "Admin rejected.",
-  "profLimitsUpdated": "Limits updated.",
   "profDiscardChanges": "Discard changes?",
   "profUnsavedEdits": "You have edits that are not saved.",
   "profLoadFailed": "Could not load your profile.",
@@ -3008,20 +3004,6 @@
   "profMaxTerm": "Maximum term (months)",
   "profMaxFee": "Maximum upfront fee (%)",
   "profMaxInterest": "Maximum interest (%)",
-  "profMinPrincipalExceeds": "Minimum principal cannot exceed maximum principal",
-  "profMinTermExceeds": "Minimum term cannot exceed maximum term",
-  "profChangeOneLimit": "Change at least one limit",
-  "profLoanLimits": "Loan limits",
-  "profLimitsNote": "Existing admin defaults are not rewritten. A tighter limit applies the next time defaults are saved.",
-  "profPositiveNumber": "Enter a positive number",
-  "profMustBeOrLess": "Must be {max} or less",
-  "@profMustBeOrLess": {
-    "placeholders": {
-      "max": {
-        "type": "String"
-      }
-    }
-  },
   "profSaveLimits": "Save limits",
   "pcAwaitingApproval": "AWAITING APPROVAL",
   "pcVerified": "VERIFIED",
@@ -3173,7 +3155,6 @@
       }
     }
   },
-  "pcEditLimits": "Edit loan limits",
   "pcApp": "App",
   "pcVersion": "Version",
   "commonConfirm": "Confirm",
@@ -3589,5 +3570,86 @@
       }
     }
   },
-  "manApproveMessage": "They will be able to sign in and use the app."
+  "manApproveMessage": "They will be able to sign in and use the app.",
+  "termsTimesWeeks": "x {weeks} weeks = ",
+  "@termsTimesWeeks": {
+    "placeholders": {
+      "weeks": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalTypicalHours": "Typical review time: {min}-{max} business hours",
+  "@approvalTypicalHours": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "setTitle": "App settings",
+  "setIntro": "These apply to everyone in the organization. Only a super admin can change them.",
+  "setVersion": "Version {version} · changed {date}",
+  "@setVersion": {
+    "placeholders": {
+      "version": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "setNotAllowed": "Only a super admin can change these settings.",
+  "setSave": "Save changes",
+  "setSaved": "Settings saved",
+  "setFixErrors": "Some values are not valid. Check the highlighted fields.",
+  "setConflictTitle": "Changed by someone else",
+  "setConflictBody": "Another admin saved the settings first. The latest values are now shown; make your change again.",
+  "setEnterNumber": "Enter a number",
+  "setWholeNumber": "Enter a whole number",
+  "setListFormat": "Enter 1 to 6 numbers separated by commas",
+  "setListDuplicate": "Use each value only once",
+  "setSecLimits": "Loan limits",
+  "setSecLimitsHelp": "Every loan must fit these. The server checks them when a loan is issued.",
+  "setSecDefaults": "Starting loan terms",
+  "setSecDefaultsHelp": "For accounts registered from now on. Existing accounts keep their own.",
+  "setSecPresets": "Quick picks",
+  "setSecPresetsHelp": "The chips shown when picking rates and terms. 1 to 6 values each, separated by commas.",
+  "setSecSchedule": "Loan schedule",
+  "setSecScheduleHelp": "Weeks per month changes new loans only. Grace weeks apply to all loans straight away.",
+  "setSecOffline": "Offline payments",
+  "setSecOfflineHelp": "How long a payment recorded without internet can wait to sync.",
+  "setSecAuth": "Sign-in and passwords",
+  "setSecAuthHelp": "Password rules apply to new passwords only; existing ones keep working.",
+  "setDefInterest": "Interest (%)",
+  "setDefFee": "Upfront fee (%)",
+  "setDefMonths": "Term (months)",
+  "setPreInterest": "Interest chips (%)",
+  "setPreFee": "Upfront fee chips (%)",
+  "setPreMonths": "Term chips (months)",
+  "setPrePreview": "Sample loan in previews (₹)",
+  "setWeeksPerMonth": "Weeks per month",
+  "setWeeksPerMonthHelp": "4 to 4.35. Total weeks = months × this, rounded.",
+  "setGraceWeeks": "Overdue grace (weeks)",
+  "setGraceWeeksHelp": "0 to 8. A loan turns overdue this many weeks after its last instalment.",
+  "setMaxAge": "Payment can wait to sync (days)",
+  "setMaxAgeHelp": "1 to 30. The server refuses older payments.",
+  "setWarnBefore": "Warn collectors before (days)",
+  "setWarnBeforeHelp": "Less than the wait above.",
+  "setOtpWait": "Wait before resending a code (seconds)",
+  "setOtpWaitHelp": "15 to 300.",
+  "setOtpStep": "Extra wait per resend (seconds)",
+  "setOtpStepHelp": "0 to 300.",
+  "setPwMin": "Minimum password length",
+  "setPwMinHelp": "6 to 64 characters.",
+  "setPwUpper": "Needs an uppercase letter",
+  "setPwNumber": "Needs a number",
+  "setPwSymbol": "Needs a symbol",
+  "setReviewMin": "Approval review, from (hours)",
+  "setReviewMax": "Approval review, up to (hours)",
+  "setReviewHelp": "Shown to new accounts waiting for approval."
 }

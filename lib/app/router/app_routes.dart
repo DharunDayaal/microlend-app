@@ -72,4 +72,7 @@ class AppRoutes {
   ).toString();
 
   static const String downloads = '/downloads';
+
+  /// Organization settings (SUPER_ADMIN).
+  static const String orgSettings = '/settings';
 }

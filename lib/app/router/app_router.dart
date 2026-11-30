@@ -18,6 +18,7 @@ import 'package:micro_lending_app/features/customers/presentation/screens/custom
 import 'package:micro_lending_app/features/customers/presentation/screens/customer_screen.dart';
 import 'package:micro_lending_app/features/customers/presentation/screens/issue_loan.dart';
 import 'package:micro_lending_app/features/exports/presentation/screens/downloads_screen.dart';
+import 'package:micro_lending_app/features/settings/presentation/screens/org_settings_screen.dart';
 import 'package:micro_lending_app/features/error/screens/error_screen.dart';
 import 'package:micro_lending_app/features/home/home_shell.dart';
 import 'package:micro_lending_app/features/loans/presentation/screens/loan_details.dart';
@@ -175,6 +176,11 @@ class AppRouter {
         path: AppRoutes.downloads,
         parentNavigatorKey: _rootKey,
         builder: (context, state) => const DownloadsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.orgSettings,
+        parentNavigatorKey: _rootKey,
+        builder: (context, state) => const OrgSettingsScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>

@@ -17,6 +17,7 @@ import 'package:micro_lending_app/features/loans/data/background_payment_sync.da
 import 'package:micro_lending_app/features/loans/data/payment_outbox.dart';
 import 'package:micro_lending_app/shared/session/session_state.dart';
 import 'package:micro_lending_app/features/profile/data/profile_providers.dart';
+import 'package:micro_lending_app/features/settings/presentation/app_settings_controller.dart';
 import 'package:micro_lending_app/l10n/locale_controller.dart';
 import 'package:micro_lending_app/shared/session/session_controller.dart';
 
@@ -76,6 +77,7 @@ void _startOffline(ProviderContainer container) {
     onResume: () async {
       markOpen();
       monitor.start(); // re-checks only if we were offline
+      unawaited(container.read(appSettingsProvider.notifier).refresh());
       final outbox = container.read(paymentOutboxProvider.notifier);
       // background sync may have sent or changed payments meanwhile
       await outbox.reloadFromDisk();
@@ -125,6 +127,17 @@ Future<void> bootstrap() async {
   final session = container.read(sessionProvider.notifier);
   await session.restore();
 
+  // Organization settings: the saved copy first, so loan maths, limits and
+  // checks are right from the first screen, even offline.
+  final settings = container.read(appSettingsProvider.notifier);
+  await settings.loadSaved();
+  // The login answer carries no settings: fetch them after every sign-in.
+  container.listen(sessionProvider.select((s) => s.status), (prev, status) {
+    if (status == AuthStatus.signedIn && prev != AuthStatus.signedIn) {
+      unawaited(settings.refresh());
+    }
+  });
+
   // When the refresh token is rejected, move the user to login. This also
   // clears the saved profile (signedOut does it) and the router's redirect
   // opens the login screen.
@@ -132,9 +145,12 @@ Future<void> bootstrap() async {
 
   _startOffline(container);
 
-  // call /api/me on every start.
+  // call /api/me on every start; it also brings the settings. Signed out,
+  // fetch the public auth settings for the sign-in screens.
   if (container.read(sessionProvider).isLoggedIn) {
     unawaited(refreshSessionProfile(container));
+  } else {
+    unawaited(settings.refresh());
   }
   await container.read(localeProvider.notifier).init();
   runApp(UncontrolledProviderScope(container: container, child: const App()));

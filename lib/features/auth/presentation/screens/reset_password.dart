@@ -1,3 +1,5 @@
+import 'package:micro_lending_app/features/settings/domain/app_settings.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -43,11 +45,13 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   bool _isOtpSent = false;
   Timer? _timer;
   int _secondsRemaining = 0;
-  int _cooldown = 30;
+  // wait before the next code: settings.auth, growing with each resend
+  int _cooldown = AppSettings.current.auth.otpResendSeconds;
 
-  void _startTimer() {
+  /// Counts down [seconds], or the current cooldown.
+  void _startTimer([int? seconds]) {
     _timer?.cancel();
-    setState(() => _secondsRemaining = _cooldown);
+    setState(() => _secondsRemaining = seconds ?? _cooldown);
 
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
       if (!mounted) {
@@ -86,7 +90,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
         setState(() {
           _isOtpSent = true;
           _otpError = null;
-          _cooldown = 30;
+          _cooldown = AppSettings.current.auth.otpResendSeconds;
         });
         AppSnackbar.success(context, response.message);
         _startTimer();
@@ -125,7 +129,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
         setState(() {
           _isOtpSent = true;
           _otpError = null;
-          _cooldown = 30;
+          _cooldown = AppSettings.current.auth.otpResendSeconds;
         });
         AppSnackbar.success(context, response.message);
       } else {
@@ -157,13 +161,16 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       AppSnackbar.success(context, context.l10n.authNewCodeSent);
       _otp.clear();
       setState(() {
-        _cooldown += 30;
+        _cooldown += AppSettings.current.auth.otpResendStepSeconds;
         _otpError = null;
       });
       _startTimer();
     } on ApiException catch (e) {
       DeviceUtils.error();
       if (mounted) AppSnackbar.error(context, e.message);
+      // too soon: count down the server's wait instead of ours
+      final wait = e.retryAfterSeconds;
+      if (mounted && wait != null) _startTimer(wait);
     } finally {
       if (mounted) {
         setState(() => _loading = false);

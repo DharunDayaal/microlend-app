@@ -1,3 +1,5 @@
+import 'package:micro_lending_app/core/utils/validators.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -12,6 +14,7 @@ import 'package:micro_lending_app/shared/widgets/app_step_field.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/loan_terms.dart';
 import 'package:micro_lending_app/features/manage/domain/entities/managed_account.dart';
 import 'package:micro_lending_app/shared/session/models/profile_limits.dart';
+import 'package:micro_lending_app/features/settings/presentation/app_settings_controller.dart';
 import 'package:micro_lending_app/shared/session/models/user_role.dart';
 import 'package:micro_lending_app/features/manage/data/manage_providers.dart';
 import 'package:micro_lending_app/features/profile/presentation/widgets/profile_widgets.dart';
@@ -61,7 +64,7 @@ class _CreateEmployeeScreenState extends ConsumerState<CreateEmployeeScreen> {
 
   bool get _isSuper => ref.read(sessionProvider).isSuperAdmin;
   AdminUser? get _me => ref.read(sessionProvider).user;
-  ProfileLimits get _lim => _me?.limits ?? ProfileLimits.fallback;
+  ProfileLimits get _lim => ref.read(appSettingsProvider).limits;
 
   // ---------- the defaults this employee would inherit ----------
 
@@ -308,8 +311,10 @@ class _CreateEmployeeScreenState extends ConsumerState<CreateEmployeeScreen> {
     final interest = (_customize ? _v(_interest) : null) ?? _baseInterest;
     final months = (_customize ? _v(_months) : null) ?? _baseMonths;
     final weeks = LoanHelper.totalWeeksFromMonths(months);
+    // the organization's sample loan (settings.presets.preview_principal)
+    final sample = ref.watch(appSettingsProvider).presets.previewPrincipal;
     final b = LoanHelper.breakdown(
-      principal: 10000,
+      principal: sample,
       feePercent: fee,
       interestPercent: interest,
       totalWeeks: weeks,
@@ -471,8 +476,8 @@ class _CreateEmployeeScreenState extends ConsumerState<CreateEmployeeScreen> {
                         enabled: !_saving,
                         obscureText: !_showPass,
                         forceErrorText: _passErr,
-                        validator: (v) =>
-                            (v ?? '').length < 8 ? context.l10n.empMin8 : null,
+                        // the organization's password rules (settings.auth)
+                        validator: (v) => context.validators.password(v),
                         decoration: InputDecoration(
                           labelText: context.l10n.empPassword,
                           suffixIcon: IconButton(
@@ -593,7 +598,7 @@ class _CreateEmployeeScreenState extends ConsumerState<CreateEmployeeScreen> {
                       AppGap.h8,
                       Text(
                         context.l10n.empExample(
-                          money(10000),
+                          money(sample),
                           money(b.upfrontFee),
                           money(b.disbursedAmount),
                           money(b.totalPayable),

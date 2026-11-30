@@ -1,3 +1,4 @@
+import 'package:micro_lending_app/features/settings/domain/app_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:micro_lending_app/shared/widgets/swipe_action_background.dart';
 import 'package:micro_lending_app/l10n/l10n_ext.dart';
@@ -532,6 +533,9 @@ class StatsCard extends StatelessWidget {
 
 class DefaultsCard extends StatefulWidget {
   final UserProfile p;
+
+  /// The organization's loan limits (settings).
+  final ProfileLimits limits;
   final Future<String?> Function({
     double? fee,
     double? interest,
@@ -543,6 +547,7 @@ class DefaultsCard extends StatefulWidget {
   const DefaultsCard({
     super.key,
     required this.p,
+    required this.limits,
     required this.onSave,
     required this.onDirty,
   });
@@ -560,7 +565,7 @@ class _DefaultsCardState extends State<DefaultsCard> {
   String? _err;
 
   UserProfile get p => widget.p;
-  ProfileLimits get lim => p.limits;
+  ProfileLimits get lim => widget.limits;
 
   @override
   void initState() {
@@ -649,8 +654,10 @@ class _DefaultsCardState extends State<DefaultsCard> {
     final interest = (_editing ? _v(_interest) : null) ?? p.defaultInterest;
     final months = (_editing ? _v(_months) : null) ?? p.defaultMonths;
     final weeks = LoanHelper.totalWeeksFromMonths(months);
+    // the organization's sample loan (settings.presets.preview_principal)
+    final sample = AppSettings.current.presets.previewPrincipal;
     final b = LoanHelper.breakdown(
-      principal: 10000,
+      principal: sample,
       feePercent: fee,
       interestPercent: interest,
       totalWeeks: weeks,
@@ -740,7 +747,7 @@ class _DefaultsCardState extends State<DefaultsCard> {
           AppGap.h12,
           Text(
             context.l10n.empExample(
-              money(10000),
+              money(sample),
               money(b.upfrontFee),
               money(b.disbursedAmount),
               money(b.totalPayable),
@@ -1045,7 +1052,10 @@ class SystemCard extends StatelessWidget {
   final String? busyAdminId;
   final void Function(AdminAccount admin, bool approve) onDecide;
   final VoidCallback onAllAdmins;
-  final VoidCallback onEditLimits;
+
+  /// The organization's loan limits (settings), shown as a summary.
+  final ProfileLimits limits;
+  final VoidCallback onOpenSettings;
 
   const SystemCard({
     super.key,
@@ -1053,7 +1063,8 @@ class SystemCard extends StatelessWidget {
     required this.busyAdminId,
     required this.onDecide,
     required this.onAllAdmins,
-    required this.onEditLimits,
+    required this.limits,
+    required this.onOpenSettings,
   });
 
   @override
@@ -1061,7 +1072,7 @@ class SystemCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final s = c.pendingAdmins;
     final list = s.data;
-    final lim = c.profile.data?.limits ?? ProfileLimits.fallback;
+    final lim = limits;
     final money = CurrencyFormatter.format;
     final waiting = c.team.data?.pendingAdminApprovals ?? list?.length ?? 0;
 
@@ -1165,10 +1176,10 @@ class SystemCard extends StatelessWidget {
           ),
           AppGap.h8,
           AppButton(
-            label: context.l10n.pcEditLimits,
-            prefixIcon: Icons.rule_rounded,
+            label: context.l10n.setTitle,
+            prefixIcon: Icons.tune_rounded,
             radius: AppSizes.md,
-            onPressed: onEditLimits,
+            onPressed: onOpenSettings,
           ),
         ],
       ),

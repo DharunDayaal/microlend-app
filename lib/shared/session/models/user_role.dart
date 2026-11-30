@@ -1,5 +1,4 @@
 import 'package:micro_lending_app/core/utils/formatters/date_formatter.dart';
-import 'package:micro_lending_app/shared/session/models/profile_limits.dart';
 
 /// Declared lowest to highest. The order is used for "at least this role".
 enum UserRole {
@@ -43,7 +42,6 @@ class AdminUser {
   final String? adminId;
   final DateTime? createdAt;
   final DateTime? updatedAt;
-  final ProfileLimits limits;
 
   const AdminUser({
     required this.id,
@@ -60,7 +58,6 @@ class AdminUser {
     this.adminId,
     this.createdAt,
     this.updatedAt,
-    this.limits = ProfileLimits.fallback,
   });
 
   /// The admin this account works under (itself when it has none).
@@ -83,11 +80,6 @@ class AdminUser {
       defaultTotalMonths: _num(j['default_total_months']),
       defaultTotalWeeks: _num(j['default_total_weeks'])?.round(),
       adminId: j['admin_id']?.toString(),
-      limits: j['limits'] is Map
-          ? ProfileLimits.fromJson(
-              Map<String, dynamic>.from(j['limits'] as Map),
-            )
-          : ProfileLimits.fallback,
       createdAt: DateFormatter.parse(j['created_at']),
       updatedAt: DateFormatter.parse(j['updated_at']),
     );
@@ -107,7 +99,6 @@ class AdminUser {
     'default_total_months': defaultTotalMonths,
     'default_total_weeks': defaultTotalWeeks,
     'admin_id': adminId,
-    'limits': limits.toJson(),
     'created_at': createdAt?.toUtc().toIso8601String(),
     'updated_at': updatedAt?.toUtc().toIso8601String(),
   };

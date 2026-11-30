@@ -6,11 +6,26 @@ class ApiException implements Exception {
   final String message;
   final String? code; // TOKEN_EXPIRED, FORBIDDEN, NO_INTERNET, ...
 
-  const ApiException({this.statusCode, required this.message, this.code});
+  /// The error body as the server sent it, for extra fields such as
+  /// `errors`, `retry_after_seconds` or `data`. Null without a JSON body.
+  final Map<String, dynamic>? body;
+
+  const ApiException({
+    this.statusCode,
+    required this.message,
+    this.code,
+    this.body,
+  });
 
   bool get isNetworkError => statusCode == null;
   bool get isUnauthorized => statusCode == 401;
   bool get isForbidden => statusCode == 403;
+
+  /// 429 OTP_RESEND_TOO_SOON: seconds until another code may be requested.
+  int? get retryAfterSeconds {
+    final v = body?['retry_after_seconds'];
+    return v is num ? v.round() : int.tryParse('${v ?? ''}');
+  }
 
   /// Reads `code` from { code } or { error: { code } }.
   static String? codeFrom(dynamic data) {
@@ -37,6 +52,9 @@ class ApiException implements Exception {
             _messageFrom(res.data) ??
             'Something went wrong (${res.statusCode})',
         code: codeFrom(res.data),
+        body: res.data is Map
+            ? Map<String, dynamic>.from(res.data as Map)
+            : null,
       );
     }
 

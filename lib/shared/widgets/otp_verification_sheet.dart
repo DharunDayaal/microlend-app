@@ -1,3 +1,5 @@
+import 'package:micro_lending_app/features/settings/domain/app_settings.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -21,14 +23,16 @@ class OtpVerificationSheet extends ConsumerStatefulWidget {
   final String phoneNumber; // +91XXXXXXXXXX
   final String purpose;
   final int length;
-  final int initialCooldown;
+
+  /// Seconds before the first resend; null = settings.auth.otp_resend_seconds.
+  final int? initialCooldown;
 
   const OtpVerificationSheet({
     super.key,
     required this.phoneNumber,
     required this.purpose,
     this.length = 6,
-    this.initialCooldown = 30,
+    this.initialCooldown,
   });
 
   static Future<bool> show(
@@ -61,14 +65,15 @@ class _OtpVerificationSheetState extends ConsumerState<OtpVerificationSheet> {
   final _otp = TextEditingController();
   Timer? _timer;
   int _secondsRemaining = 0;
-  int _cooldown = 30; // grows by 30s on every resend
+  int _cooldown = 0; // grows by settings.auth.otp_resend_step_seconds
   bool _loading = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _cooldown = widget.initialCooldown;
+    _cooldown =
+        widget.initialCooldown ?? AppSettings.current.auth.otpResendSeconds;
     _secondsRemaining = _cooldown; // the code was sent just before opening
     _startTimer();
   }
@@ -148,14 +153,21 @@ class _OtpVerificationSheetState extends ConsumerState<OtpVerificationSheet> {
       _otp.clear();
       setState(() {
         _error = null;
-        _cooldown += 30;
+        _cooldown += AppSettings.current.auth.otpResendStepSeconds;
         _secondsRemaining = _cooldown;
       });
       _startTimer();
       AppSnackbar.success(context, context.l10n.otpNewCodeSent);
     } on ApiException catch (e) {
       DeviceUtils.error();
-      if (mounted) setState(() => _error = e.message);
+      if (!mounted) return;
+      setState(() => _error = e.message);
+      // too soon: count down the server's wait instead of ours
+      final wait = e.retryAfterSeconds;
+      if (wait != null) {
+        setState(() => _secondsRemaining = wait);
+        _startTimer();
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }

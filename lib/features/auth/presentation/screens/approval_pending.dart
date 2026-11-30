@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:micro_lending_app/features/settings/presentation/app_settings_controller.dart';
 import 'package:micro_lending_app/l10n/l10n_ext.dart';
 import 'package:micro_lending_app/shared/design_system/styles/spacing_style.dart';
 import 'package:micro_lending_app/shared/widgets/auth_app_bar.dart';
@@ -8,11 +10,12 @@ import 'package:micro_lending_app/shared/design_system/constants/colors.dart';
 import 'package:micro_lending_app/shared/design_system/constants/sizes.dart';
 import 'package:micro_lending_app/shared/helpers/snackbar_helper.dart';
 
-class ApprovalPendingScreen extends StatelessWidget {
+class ApprovalPendingScreen extends ConsumerWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(appSettingsProvider.select((s) => s.auth));
     final radius = BorderRadius.circular(AppSizes.radiusXl);
     final textTheme = Theme.of(context).textTheme;
 
@@ -239,9 +242,10 @@ class ApprovalPendingScreen extends StatelessWidget {
                                                     style: textTheme.labelLarge,
                                                   ),
                                                   Text(
-                                                    context
-                                                        .l10n
-                                                        .approvalTypicalTime,
+                                                    context.l10n.approvalTypicalHours(
+                                                      auth.approvalReviewHoursMin,
+                                                      auth.approvalReviewHoursMax,
+                                                    ),
                                                     style: textTheme.labelMedium
                                                         ?.copyWith(
                                                           color: AppColors

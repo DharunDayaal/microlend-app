@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:micro_lending_app/core/utils/formatters/currency_formatter.dart';
 import 'package:micro_lending_app/core/utils/formatters/phone_formatter.dart';
 import 'package:micro_lending_app/l10n/app_localizations.dart';
+import 'package:micro_lending_app/features/settings/domain/app_settings.dart';
 
 /// Form validators with translated messages. Screens use
 /// `context.validators.email` and so on.
@@ -51,17 +52,21 @@ class AppValidators {
     return null;
   }
 
-  /// Strength rules for a new password (sign up, reset). Signing in only
-  /// needs [required]: older accounts may predate these rules.
-  String? password(String? value, {int minLength = 8}) {
+  /// Rules for a new password (sign up, reset, change): the organization's
+  /// settings.auth, checked again by the server. Signing in only needs
+  /// [required]: older accounts may predate these rules.
+  String? password(String? value, {AuthSettings? rules}) {
+    final r = rules ?? AppSettings.current.auth;
     final v = value ?? '';
     if (v.isEmpty) return l.valPasswordRequired;
 
     final missing = <String>[
-      if (v.length < minLength) l.valMinChars(minLength),
-      if (!RegExp(r'[A-Z]').hasMatch(v)) l.valUppercase,
-      if (!RegExp(r'[0-9]').hasMatch(v)) l.valNumber,
-      if (!RegExp(r'[!@#\$&*~_+-=]|\p{P}').hasMatch(v)) l.valSpecialChar,
+      if (v.length < r.passwordMinLength) l.valMinChars(r.passwordMinLength),
+      if (r.passwordRequireUpper && !RegExp(r'[A-Z]').hasMatch(v))
+        l.valUppercase,
+      if (r.passwordRequireNumber && !RegExp(r'[0-9]').hasMatch(v)) l.valNumber,
+      if (r.passwordRequireSymbol && !RegExp(r'[^A-Za-z0-9\s]').hasMatch(v))
+        l.valSpecialChar,
     ];
     return missing.isEmpty ? null : l.valPasswordMissing(missing.join(', '));
   }

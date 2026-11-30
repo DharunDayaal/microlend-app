@@ -153,8 +153,13 @@ class ApiClient {
   Future<dynamic> put(String path, {Object? data, bool auth = true}) =>
       _send(() => _dio.put(path, data: data, options: _opts(auth)));
 
-  Future<dynamic> patch(String path, {Object? data, bool auth = true}) =>
-      _send(() => _dio.patch(path, data: data, options: _opts(auth)));
+  Future<dynamic> patch(
+    String path, {
+    Object? data,
+    bool auth = true,
+    Map<String, String>? headers,
+  }) =>
+      _send(() => _dio.patch(path, data: data, options: _opts(auth, headers)));
 
   Future<dynamic> delete(String path, {Object? data, bool auth = true}) =>
       _send(() => _dio.delete(path, data: data, options: _opts(auth)));

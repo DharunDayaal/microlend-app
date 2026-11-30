@@ -50,7 +50,9 @@ class ApiEndpoints {
   static const String admins = '/admins';
   static String adminVerification(String id) => '/admins/$id/verification';
   static String adminActive(String id) => '/admins/$id/active';
-  static const String settingsLimits = '/settings/limits';
+  static const String settingsGet = '/settings/get';
+  static const String settingsPublicAuth = '/settings/public/auth';
+  static const String settingsUpdate = '/settings/update';
 
   static String analytics(String level, String tail) =>
       '/analytics/$level/$tail';

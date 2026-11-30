@@ -1,21 +1,26 @@
-import 'package:micro_lending_app/shared/session/models/profile_limits.dart';
+import 'package:micro_lending_app/features/settings/domain/app_settings.dart';
 import 'package:micro_lending_app/shared/session/models/user_role.dart';
 import 'package:micro_lending_app/core/utils/formatters/currency_formatter.dart';
 import 'package:micro_lending_app/features/loans/domain/loan_helper.dart';
 
 class LoanTerms {
-  // Starting values when nothing else is known.
   static const double defaultPrincipal = 10000;
-  static const double fallbackFeePercent = 5;
-  static const double fallbackInterestPercent = 10;
-  static const double fallbackMonths = 2.5;
+
+  // Starting values when the user has no defaults of their own: the
+  // organization's loan defaults.
+  static double get fallbackFeePercent =>
+      AppSettings.current.loanDefaults.upfrontFeePercent;
+  static double get fallbackInterestPercent =>
+      AppSettings.current.loanDefaults.interestPercent;
+  static double get fallbackMonths =>
+      AppSettings.current.loanDefaults.totalMonths;
 
   final double principal;
   final double months;
   final double feePercent;
   final double interestPercent;
 
-  /// The server's limits (from GET /api/me). The form is checked against
+  /// The organization's loan limits (settings). The form is checked against
   /// these, and the server checks them again.
   final ProfileLimits limits;
 
@@ -27,12 +32,12 @@ class LoanTerms {
     this.limits = ProfileLimits.fallback,
   });
 
-  /// The logged-in user's saved defaults and limits.
+  /// The logged-in user's saved defaults, inside the current limits.
   factory LoanTerms.fromDefaults(
     AdminUser? user, {
     double principal = defaultPrincipal,
   }) {
-    final limits = user?.limits ?? ProfileLimits.fallback;
+    final limits = AppSettings.current.limits;
     return LoanTerms(
       // keeps the starting amount inside the allowed range
       principal: principal
