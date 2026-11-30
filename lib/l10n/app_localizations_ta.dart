@@ -5106,4 +5106,27 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get setReviewHelp =>
       'அங்கீகாரத்திற்காகக் காத்திருக்கும் புதிய கணக்குகளுக்குக் காட்டப்படும்.';
+
+  @override
+  String get deactTitle => 'கணக்கு செயலிழக்கப்பட்டது';
+
+  @override
+  String get deactBadge => 'அணுகல் நிறுத்தப்பட்டது';
+
+  @override
+  String get deactHeading => 'உங்கள் கணக்கு செயலிழக்கப்பட்டுள்ளது';
+
+  @override
+  String get deactBody =>
+      'இந்தக் கணக்கைக் கொண்டு இனி உள்நுழையவோ வசூலைப் பதிவு செய்யவோ முடியாது.';
+
+  @override
+  String get deactWhatNow => 'என்ன செய்வது';
+
+  @override
+  String get deactWhatNowBody =>
+      'இது தவறு என்று நினைத்தால், உங்கள் கணக்கை மீண்டும் இயக்க நிர்வாகியிடம் கேளுங்கள். பிறகு மீண்டும் உள்நுழையுங்கள்.';
+
+  @override
+  String get deactBackToSignIn => 'உள்நுழைவுக்குத் திரும்பு';
 }

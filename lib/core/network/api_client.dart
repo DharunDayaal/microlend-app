@@ -38,6 +38,7 @@ class ApiClient {
         refreshDio: refreshDio,
         storage: TokenStorage.instance,
         onSessionExpired: () => onSessionExpired?.call(),
+        onAccountDeactivated: () => onAccountDeactivated?.call(),
       ),
     ]);
   }
@@ -60,6 +61,10 @@ class ApiClient {
 
   /// Set once in main(): send the user to the login screen.
   void Function()? onSessionExpired;
+
+  /// Set once in main(): the server answered ACCOUNT_DEACTIVATED. The tokens
+  /// are already cleared; show the deactivated screen.
+  void Function()? onAccountDeactivated;
 
   Options _opts(bool auth, [Map<String, String>? headers]) =>
       Options(extra: {kSkipAuth: !auth}, headers: headers);

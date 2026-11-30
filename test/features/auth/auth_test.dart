@@ -151,6 +151,18 @@ void main() {
       expect(c.read(sessionProvider).isPendingApproval, true);
     });
 
+    test('a deactivated account stores nothing and shows why', () async {
+      remote.reply = const ApiException(
+        statusCode: 403,
+        code: 'ACCOUNT_DEACTIVATED',
+        message: 'Your account has been deactivated',
+      );
+      await actions().loginWithEmail(email: 'd@x.in', password: 'pw');
+      expect(tokens.access, isNull);
+      expect(profile.saved, isNull);
+      expect(c.read(sessionProvider).status, AuthStatus.deactivated);
+    });
+
     test('registering waits for approval', () async {
       remote.reply = {
         'success': true,
@@ -227,5 +239,44 @@ void main() {
 
     expect(remote.calls, ['email dharun@example.com']);
     expect(find.text('Approval Pending'), findsOneWidget);
+  });
+
+  testWidgets('a deactivated login opens the deactivated screen', (
+    tester,
+  ) async {
+    remote.reply = const ApiException(
+      statusCode: 403,
+      code: 'ACCOUNT_DEACTIVATED',
+      message: 'Your account has been deactivated',
+    );
+    final c = ProviderContainer.test(
+      overrides: [
+        authRemoteDataSourceProvider.overrideWithValue(remote),
+        tokenStorageProvider.overrideWithValue(FakeTokenStorage()),
+        sessionStorageProvider.overrideWithValue(FakeSessionStorage()),
+      ],
+    );
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    c.read(sessionProvider.notifier).signedOut();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: c, child: const App()),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Email & Password'));
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'dharun@example.com');
+    await tester.enterText(fields.at(1), 'secret1');
+    await tester.tap(find.text('SIGN IN'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your account has been deactivated'), findsOneWidget);
+
+    await tester.tap(find.text('Back to sign in'));
+    await tester.pumpAndSettle();
+    expect(c.read(sessionProvider).status, AuthStatus.signedOut);
+    expect(find.text('Select Login Method'), findsOneWidget);
   });
 }

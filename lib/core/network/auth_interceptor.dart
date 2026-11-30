@@ -13,12 +13,20 @@ class AuthInterceptor extends Interceptor {
     required this.refreshDio,
     required this.storage,
     required this.onSessionExpired,
+    required this.onAccountDeactivated,
   });
 
   final Dio dio;
   final Dio refreshDio;
   final TokenStorage storage;
   final void Function() onSessionExpired;
+
+  /// Called instead of [onSessionExpired] when the account was deactivated.
+  final void Function() onAccountDeactivated;
+
+  /// The codes the server uses for a deactivated account.
+  static bool isDeactivated(String? code) =>
+      code == 'ACCOUNT_DEACTIVATED' || code == 'ACCOUNT_INACTIVE';
 
   /// Shared by all requests that fail at the same time. The server rotates
   /// the refresh token and detects reuse, so two parallel refreshes with the
@@ -45,12 +53,18 @@ class AuthInterceptor extends Interceptor {
     ErrorInterceptorHandler handler,
   ) async {
     final req = err.requestOptions;
+    final code = ApiException.codeFrom(err.response?.data);
+
+    // Deactivated, whatever the status code (401 or 403): end the session
+    // and show why. Public routes (login) handle it themselves.
+    if (isDeactivated(code) && req.extra[kSkipAuth] != true) {
+      await _endSession(deactivated: true);
+      return handler.next(err);
+    }
 
     if (err.response?.statusCode != 401 || req.extra[kSkipAuth] == true) {
       return handler.next(err);
     }
-
-    final code = ApiException.codeFrom(err.response?.data);
 
     if (code == 'TOKEN_EXPIRED') {
       // Already retried once and still expired: give up.
@@ -77,10 +91,8 @@ class AuthInterceptor extends Interceptor {
       }
     }
 
-    // Token is broken or the account was deactivated: refreshing won't help.
-    if (code == 'TOKEN_INVALID' ||
-        code == 'TOKEN_MISSING' ||
-        code == 'ACCOUNT_INACTIVE') {
+    // Token is broken: refreshing won't help.
+    if (code == 'TOKEN_INVALID' || code == 'TOKEN_MISSING') {
       await _endSession();
     }
 
@@ -124,7 +136,8 @@ class AuthInterceptor extends Interceptor {
       final status = e.response?.statusCode;
       // Refresh token rejected (expired, revoked, reuse detected): log out.
       if (status == 401 || status == 403) {
-        await _endSession();
+        final code = ApiException.codeFrom(e.response?.data);
+        await _endSession(deactivated: isDeactivated(code));
       }
       // No status = no network. Keep the session so the user can retry later.
       return false;
@@ -143,10 +156,15 @@ class AuthInterceptor extends Interceptor {
     return tokens is Map ? tokens : null;
   }
 
-  Future<void> _endSession() async {
+  Future<void> _endSession({bool deactivated = false}) async {
     if (!await storage.hasSession) return; // already ended by another request
     await storage.clear();
-    AppLogger.warning('Session ended, sending user to login', tag: 'Auth');
-    onSessionExpired();
+    if (deactivated) {
+      AppLogger.warning('Account deactivated, ending session', tag: 'Auth');
+      onAccountDeactivated();
+    } else {
+      AppLogger.warning('Session ended, sending user to login', tag: 'Auth');
+      onSessionExpired();
+    }
   }
 }

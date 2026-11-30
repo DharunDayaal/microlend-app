@@ -27,6 +27,26 @@ void main() {
       }
     });
 
+    test('deactivated users are held on the deactivated page', () {
+      for (final page in [
+        AppRoutes.customersList,
+        AppRoutes.login,
+        AppRoutes.approvalPending,
+      ]) {
+        expect(
+          go(AuthStatus.deactivated, page),
+          AppRoutes.accountDeactivated,
+          reason: page,
+        );
+      }
+      expect(go(AuthStatus.deactivated, AppRoutes.accountDeactivated), isNull);
+      // signed out again (Back to sign in): the page is not public
+      expect(
+        go(AuthStatus.signedOut, AppRoutes.accountDeactivated),
+        AppRoutes.login,
+      );
+    });
+
     test('unapproved users are held on the pending page', () {
       expect(
         go(AuthStatus.pendingApproval, AppRoutes.customersList),

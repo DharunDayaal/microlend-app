@@ -5058,4 +5058,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setReviewHelp => 'Shown to new accounts waiting for approval.';
+
+  @override
+  String get deactTitle => 'Account deactivated';
+
+  @override
+  String get deactBadge => 'ACCESS TURNED OFF';
+
+  @override
+  String get deactHeading => 'Your account has been deactivated';
+
+  @override
+  String get deactBody =>
+      'You can\'t sign in or record collections with this account any more.';
+
+  @override
+  String get deactWhatNow => 'What to do';
+
+  @override
+  String get deactWhatNowBody =>
+      'If you think this is a mistake, ask your admin to turn your account back on. Then sign in again.';
+
+  @override
+  String get deactBackToSignIn => 'Back to sign in';
 }

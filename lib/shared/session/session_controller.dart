@@ -69,6 +69,13 @@ class SessionController extends Notifier<SessionState> {
   void pendingApproval() => _setStatus(AuthStatus.pendingApproval);
 
   /// Logout, or the refresh token was rejected.
+  /// The server deactivated this account: like [signedOut], but the user is
+  /// shown why. Tokens are cleared by whoever saw the answer.
+  void deactivated() {
+    unawaited(clearUser());
+    _setStatus(AuthStatus.deactivated);
+  }
+
   void signedOut() {
     unawaited(clearUser());
     _setStatus(AuthStatus.signedOut);

@@ -3651,5 +3651,12 @@
   "setPwSymbol": "Needs a symbol",
   "setReviewMin": "Approval review, from (hours)",
   "setReviewMax": "Approval review, up to (hours)",
-  "setReviewHelp": "Shown to new accounts waiting for approval."
+  "setReviewHelp": "Shown to new accounts waiting for approval.",
+  "deactTitle": "Account deactivated",
+  "deactBadge": "ACCESS TURNED OFF",
+  "deactHeading": "Your account has been deactivated",
+  "deactBody": "You can't sign in or record collections with this account any more.",
+  "deactWhatNow": "What to do",
+  "deactWhatNowBody": "If you think this is a mistake, ask your admin to turn your account back on. Then sign in again.",
+  "deactBackToSignIn": "Back to sign in"
 }

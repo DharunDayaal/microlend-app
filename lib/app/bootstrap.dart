@@ -50,7 +50,7 @@ void _startOffline(ProviderContainer container) {
   api.onServed = container.read(savedDataProvider.notifier).served;
   // nothing from this account may stay on the phone after logout
   container.listen(sessionProvider.select((s) => s.status), (_, status) {
-    if (status == AuthStatus.signedOut) unawaited(cache.clear());
+    if (status.hasEnded) unawaited(cache.clear());
   });
 
   container.read(paymentOutboxProvider); // loads saved payments, syncs them
@@ -142,6 +142,7 @@ Future<void> bootstrap() async {
   // clears the saved profile (signedOut does it) and the router's redirect
   // opens the login screen.
   ApiClient.instance.onSessionExpired = session.signedOut;
+  ApiClient.instance.onAccountDeactivated = session.deactivated;
 
   _startOffline(container);
 

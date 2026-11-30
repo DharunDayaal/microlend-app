@@ -1,7 +1,19 @@
 import 'package:flutter/foundation.dart';
 import 'package:micro_lending_app/shared/session/models/user_role.dart';
 
-enum AuthStatus { signedOut, signedIn, pendingApproval }
+enum AuthStatus {
+  signedOut,
+  signedIn,
+  pendingApproval,
+
+  /// The server said ACCOUNT_DEACTIVATED (at login or on any request). The
+  /// session is over; the user sees the deactivated screen.
+  deactivated;
+
+  /// No usable session: signed out or deactivated. Account data on the
+  /// phone (caches, exports) is cleared in both cases.
+  bool get hasEnded => this == signedOut || this == deactivated;
+}
 
 /// Who is using the app. [status] comes from the saved tokens and drives the
 /// router; [user] is the saved profile and drives role checks.
@@ -25,6 +37,7 @@ class SessionState {
 
   bool get isLoggedIn => status == AuthStatus.signedIn;
   bool get isPendingApproval => status == AuthStatus.pendingApproval;
+  bool get isDeactivated => status == AuthStatus.deactivated;
 
   /// A profile is loaded (the role is known).
   bool get hasProfile => user != null;

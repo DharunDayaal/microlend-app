@@ -21,7 +21,7 @@ class AuthActions {
       case LoginPendingApproval():
         _session.pendingApproval();
       case LoginDeactivated():
-        _session.signedOut();
+        _session.deactivated();
       case LoginSucceeded():
         await _ref
             .read(tokenStorageProvider)

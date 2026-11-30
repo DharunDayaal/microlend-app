@@ -6,6 +6,7 @@ import 'package:micro_lending_app/features/analytics/presentation/screens/due_li
 import 'package:micro_lending_app/features/audit/presentation/audit_filters.dart';
 import 'package:micro_lending_app/features/audit/presentation/screens/audit_details.dart';
 import 'package:micro_lending_app/features/audit/presentation/screens/audit_logs.dart';
+import 'package:micro_lending_app/features/auth/presentation/screens/account_deactivated.dart';
 import 'package:micro_lending_app/features/auth/presentation/screens/approval_pending.dart';
 import 'package:micro_lending_app/features/auth/presentation/screens/login.dart';
 import 'package:micro_lending_app/features/auth/presentation/screens/login_with_email.dart';
@@ -49,13 +50,18 @@ class AppRouter {
         location == AppRoutes.forgetPassword;
 
     final onPending = location == AppRoutes.approvalPending;
+    final onDeactivated = location == AppRoutes.accountDeactivated;
 
     return switch (status) {
       AuthStatus.signedOut => isPublicAuthRoute ? null : AppRoutes.login,
       AuthStatus.pendingApproval =>
         onPending ? null : AppRoutes.approvalPending,
+      AuthStatus.deactivated =>
+        onDeactivated ? null : AppRoutes.accountDeactivated,
       AuthStatus.signedIn =>
-        (isPublicAuthRoute || onPending) ? AppRoutes.customersList : null,
+        (isPublicAuthRoute || onPending || onDeactivated)
+            ? AppRoutes.customersList
+            : null,
     };
   }
 
@@ -92,6 +98,10 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.approvalPending,
         builder: (context, state) => const ApprovalPendingScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.accountDeactivated,
+        builder: (context, state) => const AccountDeactivatedScreen(),
       ),
       GoRoute(
         path: AppRoutes.forgetPassword,

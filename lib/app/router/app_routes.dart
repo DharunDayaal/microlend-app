@@ -7,6 +7,7 @@ class AppRoutes {
   static const String register = "/register";
   static const String approvalPending = "/approval-pending";
   static const String forgetPassword = "/reset-password";
+  static const String accountDeactivated = "/account-deactivated";
 
   static const String customersList = "/customers"; // starting screen
   static const String addCustomer = "/customers/add";

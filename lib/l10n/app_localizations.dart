@@ -8697,6 +8697,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shown to new accounts waiting for approval.'**
   String get setReviewHelp;
+
+  /// No description provided for @deactTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account deactivated'**
+  String get deactTitle;
+
+  /// No description provided for @deactBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'ACCESS TURNED OFF'**
+  String get deactBadge;
+
+  /// No description provided for @deactHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has been deactivated'**
+  String get deactHeading;
+
+  /// No description provided for @deactBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t sign in or record collections with this account any more.'**
+  String get deactBody;
+
+  /// No description provided for @deactWhatNow.
+  ///
+  /// In en, this message translates to:
+  /// **'What to do'**
+  String get deactWhatNow;
+
+  /// No description provided for @deactWhatNowBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If you think this is a mistake, ask your admin to turn your account back on. Then sign in again.'**
+  String get deactWhatNowBody;
+
+  /// No description provided for @deactBackToSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to sign in'**
+  String get deactBackToSignIn;
 }
 
 class _AppLocalizationsDelegate

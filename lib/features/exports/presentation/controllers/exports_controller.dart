@@ -8,7 +8,6 @@ import 'package:micro_lending_app/features/exports/domain/entities/export.dart';
 import 'package:micro_lending_app/l10n/app_localizations.dart';
 import 'package:micro_lending_app/l10n/locale_controller.dart';
 import 'package:micro_lending_app/shared/session/session_controller.dart';
-import 'package:micro_lending_app/shared/session/session_state.dart';
 
 @immutable
 class ExportsState {
@@ -72,7 +71,7 @@ class ExportsController extends Notifier<ExportsState> {
   ExportsState build() {
     // Sign-out: nothing from this account may stay behind.
     ref.listen(sessionProvider.select((s) => s.status), (_, next) {
-      if (next == AuthStatus.signedOut) clear();
+      if (next.hasEnded) clear();
     });
     ref.onDispose(() {
       _cancelTimers();

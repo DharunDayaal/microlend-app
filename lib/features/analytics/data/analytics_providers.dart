@@ -5,7 +5,6 @@ import 'package:micro_lending_app/features/analytics/data/analytics_gateway.dart
 import 'package:micro_lending_app/features/analytics/data/analytics_repository_impl.dart';
 import 'package:micro_lending_app/features/analytics/domain/analytics_repository.dart';
 import 'package:micro_lending_app/shared/session/session_controller.dart';
-import 'package:micro_lending_app/shared/session/session_state.dart';
 
 /// One cache for the whole app, so the Reports tab and Advanced analytics
 /// share answers.
@@ -23,7 +22,7 @@ final analyticsRepositoryProvider = Provider<AnalyticsRepository>((ref) {
   );
   // Sign-out: the next user must not see these numbers.
   ref.listen(sessionProvider.select((s) => s.status), (_, next) {
-    if (next == AuthStatus.signedOut) repo.clearCache();
+    if (next.hasEnded) repo.clearCache();
   });
   return repo;
 });
