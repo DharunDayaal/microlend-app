@@ -51,6 +51,7 @@ dependencies:
   flutter_riverpod: ^3.5.0
   cryptography: ^2.9.0
   workmanager: ^0.10.10
+  cryptography_flutter: ^2.3.4
 dev_dependencies:
   flutter_test:
     sdk: flutter

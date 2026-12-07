@@ -78,22 +78,25 @@ class DataCipher {
 
   Future<Uint8List> seal(List<int> plain) async {
     final box = await _aes.encrypt(plain, secretKey: await _secret());
-    return Uint8List.fromList([
-      ...magic,
-      ...box.nonce,
-      ...box.cipherText,
-      ...box.mac.bytes,
-    ]);
+    // one copy into the result, no intermediate lists
+    return (BytesBuilder(copy: false)
+          ..add(magic)
+          ..add(box.nonce)
+          ..add(box.cipherText)
+          ..add(box.mac.bytes))
+        .takeBytes();
   }
 
   /// Throws [SecretBoxAuthenticationError] if the data was changed or the
   /// key is not the one it was sealed with.
   Future<List<int>> open(List<int> sealed) async {
-    final body = sealed.sublist(magic.length);
+    // views, not copies: the parts are only read
+    final all = sealed is Uint8List ? sealed : Uint8List.fromList(sealed);
+    final body = Uint8List.sublistView(all, magic.length);
     final box = SecretBox(
-      body.sublist(12, body.length - 16),
-      nonce: body.sublist(0, 12),
-      mac: Mac(body.sublist(body.length - 16)),
+      Uint8List.sublistView(body, 12, body.length - 16),
+      nonce: Uint8List.sublistView(body, 0, 12),
+      mac: Mac(Uint8List.sublistView(body, body.length - 16)),
     );
     return _aes.decrypt(box, secretKey: await _secret());
   }

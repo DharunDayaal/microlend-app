@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:micro_lending_app/core/logging/app_logger.dart';
@@ -17,7 +18,13 @@ class SavedAnswer {
 /// The last good answer to each GET, so screens still open offline.
 abstract interface class ResponseCache {
   Future<SavedAnswer?> read(String key);
-  Future<void> write(String key, dynamic data);
+
+  /// Changes on every [clear]. Read it before sending a request and pass it
+  /// to [write], so an answer that arrives after sign-out is not saved.
+  int get generation;
+
+  /// Saves [data] unless the cache was cleared since [generation] was read.
+  Future<void> write(String key, dynamic data, {int? generation});
 
   /// Called on sign-out: nothing from this account may stay behind.
   Future<void> clear();
@@ -40,6 +47,10 @@ class FileResponseCache implements ResponseCache {
   final DateTime Function() _now;
   final int maxEntries;
   int _writes = 0;
+  int _generation = 0;
+
+  @override
+  int get generation => _generation;
 
   /// Answers still being written, so a read right after a write (before it
   /// reaches the disk) still finds them.
@@ -72,8 +83,7 @@ class FileResponseCache implements ResponseCache {
         await f.delete(); // not ours (or from before encryption)
         return null;
       }
-      final entry =
-          jsonDecode(await _cipher.openString(bytes)) as Map<String, dynamic>;
+      final entry = await _decode(await _cipher.open(bytes));
       if (entry['key'] != key) return null; // hash collision
       return SavedAnswer(
         entry['data'],
@@ -90,8 +100,19 @@ class FileResponseCache implements ResponseCache {
     }
   }
 
+  /// Answers larger than this are decoded off the UI thread (as Dio does).
+  static const _isolateFrom = 50 * 1024;
+
+  static Future<Map<String, dynamic>> _decode(List<int> plain) {
+    Map<String, dynamic> run() =>
+        jsonDecode(utf8.decode(plain)) as Map<String, dynamic>;
+    return plain.length < _isolateFrom ? Future.sync(run) : Isolate.run(run);
+  }
+
   @override
-  Future<void> write(String key, dynamic data) async {
+  Future<void> write(String key, dynamic data, {int? generation}) async {
+    final gen = generation ?? _generation;
+    if (gen != _generation) return; // requested before a sign-out
     final saved = SavedAnswer(data, _now());
     _writing[key] = saved;
     try {
@@ -109,6 +130,11 @@ class FileResponseCache implements ResponseCache {
         ),
       );
       await tmp.rename(f.path);
+      // signed out while this was being written: don't leave it behind
+      if (gen != _generation) {
+        await f.delete();
+        return;
+      }
       if (++_writes % 50 == 0) await _trim(dir);
     } catch (e) {
       // only offline viewing is affected
@@ -119,17 +145,32 @@ class FileResponseCache implements ResponseCache {
     }
   }
 
+  /// Async, and each file's time is read once (not in every comparison).
+  /// `.tmp` files are writes still in progress and are left alone.
   Future<void> _trim(Directory dir) async {
-    final files = dir.listSync().whereType<File>().toList();
+    final files = <(File, DateTime)>[];
+    await for (final e in dir.list()) {
+      if (e is! File || e.path.endsWith('.tmp')) continue;
+      try {
+        files.add((e, (await e.stat()).modified));
+      } on FileSystemException {
+        // deleted meanwhile (e.g. by clear())
+      }
+    }
     if (files.length <= maxEntries) return;
-    files.sort((a, b) => a.lastModifiedSync().compareTo(b.lastModifiedSync()));
-    for (final f in files.take(files.length - maxEntries)) {
-      await f.delete();
+    files.sort((a, b) => a.$2.compareTo(b.$2));
+    for (final (f, _) in files.take(files.length - maxEntries)) {
+      try {
+        await f.delete();
+      } on FileSystemException {
+        // already gone
+      }
     }
   }
 
   @override
   Future<void> clear() async {
+    _generation++;
     _writing.clear();
     try {
       final dir = await _dir();

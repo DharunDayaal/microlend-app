@@ -91,6 +91,25 @@ void main() {
       expect(await c.read('/loans?page=1'), isNull);
     });
 
+    test('a large answer (decoded off the UI thread) reads back', () async {
+      final rows = [
+        for (var i = 0; i < 2000; i++) {'id': i, 'name': 'Borrower $i'},
+      ];
+      await cache().write('/loans/list', {'rows': rows});
+      final saved = await cache().read('/loans/list'); // from disk
+      expect(saved!.data, {'rows': rows});
+    });
+
+    test('a write that started before clear() is not kept', () async {
+      final c = cache();
+      final gen = c.generation;
+      await c.clear();
+      await c.write('/me', {'v': 1}, generation: gen);
+      expect(await c.read('/me'), isNull);
+      await c.write('/me', {'v': 2}); // current generation: kept
+      expect((await c.read('/me'))!.data, {'v': 2});
+    });
+
     test(
       'files on disk are encrypted: no borrower data in plain text',
       () async {
@@ -193,6 +212,20 @@ void main() {
         expect(served.last, isNull); // fresh again
       },
     );
+
+    test('an answer that arrives after sign-out is not saved', () async {
+      final store = cache();
+      final answer = Completer<(int, String)>();
+      final (api, _, _) = client([answer], store);
+      final pending = api.get('/users/today-summary');
+
+      await store.clear(); // signed out while the request was in flight
+      answer.complete((200, '{"v":"previous account"}'));
+      await pending;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(await store.read('/users/today-summary'), isNull);
+    });
 
     test('weak: a quick answer is used as normal', () async {
       final store = cache();

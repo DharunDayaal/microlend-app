@@ -19,13 +19,14 @@ void backgroundDispatcher() {
   Workmanager().executeTask((task, _) async {
     DartPluginRegistrant.ensureInitialized();
     if (task != kPaymentSyncTask) return true;
+    final cipher = DataCipher(const SecureDataKeyStore());
     try {
       return await runBackgroundPaymentSync(
-        store: FilePaymentOutboxStore(DataCipher(const SecureDataKeyStore())),
+        store: FilePaymentOutboxStore(cipher),
         repo: LoanRepositoryImpl(LoanRemoteDataSource(ApiClient.instance)),
         collectorId: () async {
           if (!await TokenStorage.instance.hasSession) return null;
-          return (await const SessionStorage().read())?.id;
+          return (await SessionStorage(cipher).read())?.id;
         },
         appIsOpen: const ForegroundMark().isOpen,
       );

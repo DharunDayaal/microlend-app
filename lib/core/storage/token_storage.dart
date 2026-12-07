@@ -5,7 +5,14 @@ class TokenStorage {
   TokenStorage._();
   static final TokenStorage instance = TokenStorage._();
 
-  static const _storage = FlutterSecureStorage();
+  /// Readable after the phone's first unlock (as the data key is), so the
+  /// background payment sync can send while the phone is locked. Tokens
+  /// saved before this change move to it at the next refresh.
+  static const _storage = FlutterSecureStorage(
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+    ),
+  );
   static const _accessKey = 'access_token';
   static const _refreshKey = 'refresh_token';
 

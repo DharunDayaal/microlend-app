@@ -10,7 +10,7 @@ final tokenStorageProvider = Provider<TokenStorage>(
 
 /// The saved profile of the signed-in user.
 final sessionStorageProvider = Provider<SessionStorage>(
-  (ref) => const SessionStorage(),
+  (ref) => SessionStorage(ref.watch(dataCipherProvider)),
 );
 
 /// Encrypts what the app keeps on the phone; its key is in the Keystore /

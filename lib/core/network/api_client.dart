@@ -97,6 +97,8 @@ class ApiClient {
     final store = auth ? cache : null; // only signed-in data is kept
     if (store == null) return fetch();
     final key = cacheKey(path, query);
+    // read before the request: a sign-out meanwhile bumps it
+    final generation = store.generation;
     final hint = connection?.call() ?? ConnectionHint.good;
 
     dynamic useSaved(SavedAnswer s) {
@@ -110,7 +112,7 @@ class ApiClient {
     }
 
     final network = fetch().then((data) {
-      unawaited(store.write(key, data));
+      unawaited(store.write(key, data, generation: generation));
       onServed?.call(null);
       return data;
     });

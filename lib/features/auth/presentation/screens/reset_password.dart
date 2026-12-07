@@ -48,6 +48,18 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   // wait before the next code: settings.auth, growing with each resend
   int _cooldown = AppSettings.current.auth.otpResendSeconds;
 
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _emailController.dispose();
+    _phoneController.dispose();
+    _newPasswordController.dispose();
+    _confirmPasswordController.dispose();
+    _otp.dispose();
+    _otpFocus.dispose();
+    super.dispose();
+  }
+
   /// Counts down [seconds], or the current cooldown.
   void _startTimer([int? seconds]) {
     _timer?.cancel();
