@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# Pre-commit checks for the Flutter app. Install once per clone:
+#   tool/install_hooks.sh
+#
+# Steps (stops at the first failure):
+#   1. no secrets: keystores, key.properties, .env, private keys
+#   2. pubspec.lock staged together with pubspec.yaml
+#   3. dart format on the staged .dart files
+#   4. l10n regenerated when .arb files change
+#   5. flutter analyze
+#   6. flutter test
+#
+# Steps 3-6 run only when Dart code, l10n or package files are staged.
+# Skip the tests once: SKIP_TESTS=1 git commit ...
+# Skip everything (emergencies only): git commit --no-verify
+
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+red=$'\033[31m'; green=$'\033[32m'; bold=$'\033[1m'; reset=$'\033[0m'
+step() { printf '%s▸ %s%s\n' "$bold" "$1" "$reset"; }
+fail() { printf '%s✗ %s%s\n' "$red" "$1" "$reset" >&2; exit 1; }
+
+# Staged files (added, copied, modified, renamed), NUL-safe.
+staged=()
+while IFS= read -r -d '' f; do staged+=("$f"); done \
+  < <(git diff --cached --name-only --diff-filter=ACMR -z)
+[ ${#staged[@]} -eq 0 ] && exit 0
+
+# ---------- 1. secrets ----------
+step 'Checking for secrets'
+for f in "${staged[@]}"; do
+  case "$f" in
+    *key.properties | *.jks | *.keystore | *.p12 | *.pem | .env | .env.* | */.env | */.env.*)
+      fail "Refusing to commit '$f' (signing key or secrets). Unstage it: git restore --staged '$f'" ;;
+  esac
+done
+if git diff --cached -U0 --diff-filter=ACMR \
+  | grep -E '^\+' \
+  | grep -qE -- '-----BEGIN ([A-Z]+ )?PRIVATE KEY-----'; then
+  fail 'A private key is in the staged changes.'
+fi
+
+# ---------- what changed ----------
+dart_files=()
+needs_checks=false
+arb_changed=false
+pubspec_changed=false
+for f in "${staged[@]}"; do
+  case "$f" in
+    *.dart) dart_files+=("$f"); needs_checks=true ;;
+    lib/l10n/*.arb | l10n.yaml) arb_changed=true; needs_checks=true ;;
+    pubspec.yaml) pubspec_changed=true; needs_checks=true ;;
+    pubspec.lock | analysis_options.yaml) needs_checks=true ;;
+  esac
+done
+
+if ! $needs_checks; then
+  printf '%s✓ No Dart changes, skipping Flutter checks%s\n' "$green" "$reset"
+  exit 0
+fi
+
+command -v flutter >/dev/null 2>&1 \
+  || fail 'flutter is not on PATH for git hooks. Add it to your shell profile, or commit from a terminal.'
+
+# ---------- 2. pubspec.lock ----------
+if $pubspec_changed; then
+  step 'Checking pubspec.lock'
+  if ! git diff --quiet -- pubspec.lock; then
+    fail 'pubspec.lock has unstaged changes. Run `flutter pub get` and stage pubspec.lock.'
+  fi
+fi
+
+# The checks below read the working tree. Warn when it differs from what is
+# being committed.
+partial=()
+# (${arr[@]+...}: an empty array is "unbound" in macOS's bash 3.2)
+for f in ${dart_files[@]+"${dart_files[@]}"}; do
+  git diff --quiet -- "$f" || partial+=("$f")
+done
+if [ ${#partial[@]} -gt 0 ]; then
+  printf 'Note: these files also have unstaged changes, which the checks include:\n'
+  printf '  %s\n' "${partial[@]}"
+fi
+
+# ---------- 3. format ----------
+if [ ${#dart_files[@]} -gt 0 ]; then
+  step "dart format (${#dart_files[@]} files)"
+  if ! out=$(dart format --output=none --set-exit-if-changed "${dart_files[@]}" 2>&1); then
+    printf 'Not formatted:\n' >&2
+    printf '%s\n' "$out" | grep '^Changed ' | sed 's/^Changed /  /' >&2 || true
+    fail 'Run `dart format lib test`, then stage the changes.'
+  fi
+fi
+
+# ---------- 4. l10n ----------
+if $arb_changed; then
+  step 'flutter gen-l10n'
+  flutter gen-l10n >/dev/null
+  if ! git diff --quiet -- lib/l10n; then
+    git diff --stat -- lib/l10n >&2
+    fail 'Generated l10n files were out of date and have been regenerated. Stage lib/l10n.'
+  fi
+fi
+
+# ---------- 5. analyze ----------
+step 'flutter analyze'
+flutter analyze || fail 'Fix the analyzer issues above.'
+
+# ---------- 6. tests ----------
+if [ "${SKIP_TESTS:-0}" = 1 ]; then
+  printf 'SKIP_TESTS=1: tests skipped\n'
+else
+  step 'flutter test'
+  flutter test --no-pub -r failures-only \
+    || fail 'Tests failed. (Skip once with SKIP_TESTS=1 git commit ...)'
+fi
+
+printf '%s✓ Pre-commit checks passed%s\n' "$green" "$reset"

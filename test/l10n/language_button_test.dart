@@ -19,9 +19,7 @@ void main() {
             locale: ref.watch(localeProvider),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(
-              appBar: AppBar(actions: const [LanguageButton()]),
-            ),
+            home: Scaffold(appBar: AppBar(actions: const [LanguageButton()])),
           ),
         ),
       ),
