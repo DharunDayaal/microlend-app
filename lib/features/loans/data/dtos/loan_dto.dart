@@ -56,7 +56,10 @@ abstract final class LoanDto {
       customerName: json['customer_name']?.toString(),
       phoneNumber: json['phone_number']?.toString(),
       schedule: schedule,
-      weeks: ScheduleWeekDto.listFromJson(json['weeks'], tracks),
+      weeks: RepaymentRow.settled(
+        ScheduleWeekDto.listFromJson(json['weeks'], tracks),
+        schedule.outstandingAmount,
+      ),
     );
   }
 

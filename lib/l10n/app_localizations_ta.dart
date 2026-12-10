@@ -207,6 +207,12 @@ class AppLocalizationsTa extends AppLocalizations {
   String get trackNotCollected => 'வசூலிக்கப்படவில்லை';
 
   @override
+  String get statusCovered => 'ஈடுசெய்யப்பட்டது';
+
+  @override
+  String get trackCoveredEarlier => 'முந்தைய கட்டணங்களால் ஈடுசெய்யப்பட்டது';
+
+  @override
   String trackPending(String amount) {
     return '$amount நிலுவையில்';
   }
@@ -1829,6 +1835,9 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get trackerLoanCompleted => 'கடன் நிறைவடைந்தது';
+
+  @override
+  String get trackerFullyRepaid => 'முழுமையாகத் திருப்பிச் செலுத்தப்பட்டது';
 
   @override
   String trackerWeekShortDate(int week, String date) {

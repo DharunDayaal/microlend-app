@@ -410,6 +410,18 @@ abstract class AppLocalizations {
   /// **'Not collected'**
   String get trackNotCollected;
 
+  /// No description provided for @statusCovered.
+  ///
+  /// In en, this message translates to:
+  /// **'COVERED'**
+  String get statusCovered;
+
+  /// No description provided for @trackCoveredEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered by earlier payments'**
+  String get trackCoveredEarlier;
+
   /// No description provided for @trackPending.
   ///
   /// In en, this message translates to:
@@ -3230,6 +3242,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loan completed'**
   String get trackerLoanCompleted;
+
+  /// No description provided for @trackerFullyRepaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Fully repaid'**
+  String get trackerFullyRepaid;
 
   /// No description provided for @trackerWeekShortDate.
   ///

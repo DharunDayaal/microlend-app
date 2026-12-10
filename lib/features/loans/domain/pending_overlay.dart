@@ -45,7 +45,10 @@ abstract final class PendingOverlay {
     }
     final tracks = byWeek.values.toList()
       ..sort((a, b) => a.weekNumber.compareTo(b.weekNumber));
-    final weeks = _weeksWith(loan.weeks, tracks);
+    final weeks = RepaymentRow.settled(
+      _weeksWith(loan.weeks, tracks),
+      outstanding,
+    );
 
     return loan.copyWith(
       tracks: tracks,

@@ -207,6 +207,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trackNotCollected => 'Not collected';
 
   @override
+  String get statusCovered => 'COVERED';
+
+  @override
+  String get trackCoveredEarlier => 'Covered by earlier payments';
+
+  @override
   String trackPending(String amount) {
     return '$amount pending';
   }
@@ -1820,6 +1826,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trackerLoanCompleted => 'Loan completed';
+
+  @override
+  String get trackerFullyRepaid => 'Fully repaid';
 
   @override
   String trackerWeekShortDate(int week, String date) {

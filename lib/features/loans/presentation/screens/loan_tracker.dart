@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -397,36 +399,35 @@ class _LoanTrackerScreenState extends ConsumerState<LoanTrackerScreen> {
   Widget _loanStatsSection() {
     final loan = _h.loan;
     final totalWeeks = loan?.totalWeeks ?? 0;
-    final allTracks = loan?.tracks ?? const [];
     final isOverdue = loan?.schedule.isOverdue ?? false;
+    final outstanding = loan?.outstandingAmount ?? 0;
+    final weekly = loan?.weeklyPayableAmount ?? 0;
 
-    final highestTrackedWeek = allTracks.fold<int>(
-      totalWeeks,
-      (max, t) => t.weekNumber > max ? t.weekNumber : max,
-    );
+    // nothing left to pay, however early or late it was paid
+    final settled = loan != null && outstanding <= 0;
 
-    final weeksCollected = allTracks
-        .where((t) => t.status == 'PAID' || t.status == 'PARTIAL')
-        .length;
-
-    final weeksLeft = (highestTrackedWeek - weeksCollected).clamp(
-      0,
-      highestTrackedWeek,
-    );
+    // instalments still needed to clear the balance
+    final weeksLeft = settled || weekly <= 0
+        ? 0
+        : (outstanding / weekly).ceil();
     final due = _nextDue(loan);
 
     String collectedFooter;
     Color? collectedFooterColor;
-    if (isOverdue && loan != null) {
+    if (settled) {
+      collectedFooter = context.l10n.trackerFullyRepaid;
+      collectedFooterColor = AppColors.success;
+    } else if (isOverdue) {
       collectedFooter = context.l10n.payWeekOfTotal(
-        loan.schedule.currentWeek,
+        loan!.schedule.currentWeek,
         totalWeeks,
       );
       collectedFooterColor = AppColors.danger;
     } else {
+      // the week of the term we are in (the server's count)
       collectedFooter = context.l10n.payWeekOfTotal(
-        weeksCollected,
-        highestTrackedWeek,
+        math.min(loan?.schedule.currentWeek ?? 0, totalWeeks),
+        totalWeeks,
       );
       collectedFooterColor = null;
     }

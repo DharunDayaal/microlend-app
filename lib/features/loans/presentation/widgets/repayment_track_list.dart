@@ -97,6 +97,12 @@ class RepaymentTrackCard extends StatelessWidget {
         chipBg = AppColors.darkBorder.withAlpha(AppAlphas.badgeFill);
         chipFg = muted;
         opacity = 0.6;
+      case RepaymentRowState.covered:
+        chipLabel = l.statusCovered;
+        chipBg = AppColors.successContainer.withAlpha(AppAlphas.borderTint);
+        chipFg = AppColors.success;
+        sub = _join([ref, l.trackCoveredEarlier]);
+        tint = AppColors.darkRim.withAlpha(AppAlphas.badgeFill);
     }
 
     // weeks past the loan's term are overdue, paid or not

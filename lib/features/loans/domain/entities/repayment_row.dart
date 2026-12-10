@@ -10,7 +10,11 @@ enum RepaymentRowState {
 
   /// The first unpaid week that isn't late yet.
   scheduled,
-  upcoming;
+  upcoming,
+
+  /// Nothing is owed on the loan any more: earlier (larger) payments
+  /// cleared this week too. Set on the phone, see [RepaymentRow.settled].
+  covered;
 
   static RepaymentRowState fromApi(String value) =>
       switch (value.toUpperCase()) {
@@ -45,7 +49,8 @@ class RepaymentRow {
     required this.isExtension,
   });
 
-  double get remaining => math.max(0, target - collected);
+  double get remaining =>
+      state == RepaymentRowState.covered ? 0 : math.max(0, target - collected);
 
   bool get isPaid => state == RepaymentRowState.paid;
 
@@ -54,6 +59,20 @@ class RepaymentRow {
 
   /// Late on [asOf] (the day the server worked the schedule out for).
   bool isLateOn(DateTime asOf) => isExtension || due.isBefore(asOf);
+
+  /// [rows] of a loan with [outstanding] left. Once nothing is owed, a week
+  /// that wasn't paid on its own is covered, not missed: a borrower who
+  /// paid ahead has no late weeks.
+  static List<RepaymentRow> settled(
+    List<RepaymentRow> rows,
+    double outstanding,
+  ) {
+    if (outstanding > 0) return rows;
+    return [
+      for (final r in rows)
+        r.isPaid ? r : r.copyWith(state: RepaymentRowState.covered),
+    ];
+  }
 
   RepaymentRow copyWith({
     LoanTrackModel? track,

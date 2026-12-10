@@ -186,6 +186,8 @@
     }
   },
   "trackNotCollected": "Not collected",
+  "statusCovered": "COVERED",
+  "trackCoveredEarlier": "Covered by earlier payments",
   "trackPending": "{amount} pending",
   "@trackPending": {
     "placeholders": {
@@ -1280,6 +1282,7 @@
   "trackerNextDue": "NEXT DUE",
   "trackerAllPaid": "ALL PAID",
   "trackerLoanCompleted": "Loan completed",
+  "trackerFullyRepaid": "Fully repaid",
   "trackerWeekShortDate": "W{week} • {date}",
   "@trackerWeekShortDate": {
     "placeholders": {

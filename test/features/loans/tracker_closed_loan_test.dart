@@ -70,6 +70,52 @@ void main() {
     expect(collectButton, findsNothing);
   });
 
+  testWidgets('a loan paid off early: no late weeks, nothing left', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    RepaymentRow week(int w, RepaymentRowState state, double collected) =>
+        RepaymentRow(
+          week: w,
+          track: null,
+          target: 100,
+          collected: collected,
+          due: DateTime(now.year, now.month, now.day - 70 + 7 * w),
+          state: state,
+          isExtension: false,
+        );
+    // the server sends weeks 3+ as MISSED; nothing is owed, so the app
+    // shows them as covered by the earlier, larger payments
+    final l = loan(
+      'l1',
+      status: 'PAID_OFF',
+      outstanding: 0,
+      tracks: [track(1), track(2)],
+      weeks: RepaymentRow.settled([
+        week(1, RepaymentRowState.paid, 600),
+        week(2, RepaymentRowState.paid, 600),
+        for (var w = 3; w <= 12; w++) week(w, RepaymentRowState.missed, 0),
+      ], 0),
+    );
+    await pump(tester, l);
+    expect(find.text('Fully repaid'), findsOneWidget);
+    expect(find.text('0 weeks left'), findsOneWidget);
+    // walk down the week list: covered weeks, never an unpaid one
+    final list = find
+        .byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+        )
+        .first;
+    var covered = 0;
+    for (var i = 0; i < 8; i++) {
+      covered += find.text('COVERED').evaluate().length;
+      expect(find.text('UNPAID'), findsNothing);
+      await tester.drag(list, const Offset(0, -500));
+      await tester.pumpAndSettle();
+    }
+    expect(covered, greaterThan(0));
+  });
+
   testWidgets('an active loan with nothing left owed is shown as paid off', (
     tester,
   ) async {
