@@ -1302,6 +1302,18 @@
       }
     }
   },
+  "trackerOverdueWeeksLate": "{weeks}w • {days}d late",
+  "@trackerOverdueWeeksLate": {
+    "description": "Overdue card footer: how many weeks are late and how late the oldest is.",
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "trackerDueToday": "DUE TODAY",
   "trackerDueTomorrow": "DUE TOMORROW",
   "trackerWeeklyTracks": "Weekly Repayment Tracks",
@@ -3658,5 +3670,49 @@
   "deactBody": "You can't sign in or record collections with this account any more.",
   "deactWhatNow": "What to do",
   "deactWhatNowBody": "If you think this is a mistake, ask your admin to turn your account back on. Then sign in again.",
-  "deactBackToSignIn": "Back to sign in"
+  "deactBackToSignIn": "Back to sign in",
+  "updateHeading": "Update required",
+  "updateBody": "This version of the app is no longer supported. Update to keep collecting payments. Payments saved on this phone are kept and sync after the update.",
+  "updateYourVersion": "Your version",
+  "updateRequiredVersion": "Required version",
+  "updateButton": "Update now",
+  "updateStoreUnavailable": "Couldn't open the store. Please update the app from the store.",
+  "updateAskAdmin": "Ask your admin for the latest version of the app.",
+  "setSecApp": "App version",
+  "setSecAppHelp": "Apps older than the minimum version are blocked and asked to update. Leave the minimum empty to allow every version.",
+  "setAppMinVersion": "Minimum version",
+  "setAppMinVersionHelp": "For example 1.1.0. Raise it only after the new version is in the stores.",
+  "setAppLatestVersion": "Latest version",
+  "setAppLatestVersionHelp": "The newest version in the stores. Must be at least the minimum.",
+  "setAppAndroidUrl": "Play Store link",
+  "setAppIosUrl": "App Store link",
+  "setVersionFormat": "Use the form 1.2.3, or leave it empty.",
+  "setHttpsLink": "Must start with https://, or leave it empty.",
+  "setLatestBelowMin": "Must be at least the minimum version.",
+  "setMinAboveOwn": "This phone has {version}. Update it first, or this setting would block you too.",
+  "@setMinAboveOwn": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "setThisPhoneVersion": "This phone: {version}",
+  "@setThisPhoneVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "setMinConfirmTitle": "Require a new version?",
+  "setMinConfirmBody": "Every app older than {version} will be blocked until it is updated, including offline collectors when they next connect.",
+  "@setMinConfirmBody": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "setMinConfirmNoLink": "A store link is empty: those users will only see \"Ask your admin\"."
 }

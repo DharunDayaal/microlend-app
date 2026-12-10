@@ -1,7 +1,12 @@
 class ApiEndpoints {
   ApiEndpoints._();
 
-  static const String baseUrl = "https://microlending-backend.vercel.app/api";
+  /// The production API. Point a build elsewhere with
+  /// `--dart-define=API_BASE_URL=http://localhost:3001/api`.
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: "https://microlending-backend.vercel.app/api",
+  );
 
   /// Health check on the server host, outside /api. Used to measure the
   /// connection; needs no token.
@@ -27,6 +32,7 @@ class ApiEndpoints {
       '/users/referrals/$customerId';
 
   static const String issueLoan = '/loans/issue';
+  static const String quoteLoan = '/loans/quote';
   static String getLoanDetails(String loanId) => '/loans/details/$loanId';
   static String collectPayment(String loanId) =>
       '/loans/collect/payment/$loanId';

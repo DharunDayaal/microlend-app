@@ -244,9 +244,8 @@ class _LoanStatusStyle {
 
   static _LoanStatusStyle of(BuildContext context, LoanModel loan) {
     final l = context.l10n;
-    var status = loan.status.toUpperCase();
-    // the API can flag a still-ACTIVE loan as overdue
-    if (status == 'ACTIVE' && loan.isOverdueNow) status = 'OVERDUE';
+    // the server's stage: an ACTIVE loan with a late week shows as OVERDUE
+    final status = loan.schedule.stage.toUpperCase();
 
     return switch (status) {
       'ACTIVE' => _LoanStatusStyle(

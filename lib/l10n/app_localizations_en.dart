@@ -1832,6 +1832,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String trackerOverdueWeeksLate(int weeks, int days) {
+    return '${weeks}w • ${days}d late';
+  }
+
+  @override
   String get trackerDueToday => 'DUE TODAY';
 
   @override
@@ -5081,4 +5086,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deactBackToSignIn => 'Back to sign in';
+
+  @override
+  String get updateHeading => 'Update required';
+
+  @override
+  String get updateBody =>
+      'This version of the app is no longer supported. Update to keep collecting payments. Payments saved on this phone are kept and sync after the update.';
+
+  @override
+  String get updateYourVersion => 'Your version';
+
+  @override
+  String get updateRequiredVersion => 'Required version';
+
+  @override
+  String get updateButton => 'Update now';
+
+  @override
+  String get updateStoreUnavailable =>
+      'Couldn\'t open the store. Please update the app from the store.';
+
+  @override
+  String get updateAskAdmin =>
+      'Ask your admin for the latest version of the app.';
+
+  @override
+  String get setSecApp => 'App version';
+
+  @override
+  String get setSecAppHelp =>
+      'Apps older than the minimum version are blocked and asked to update. Leave the minimum empty to allow every version.';
+
+  @override
+  String get setAppMinVersion => 'Minimum version';
+
+  @override
+  String get setAppMinVersionHelp =>
+      'For example 1.1.0. Raise it only after the new version is in the stores.';
+
+  @override
+  String get setAppLatestVersion => 'Latest version';
+
+  @override
+  String get setAppLatestVersionHelp =>
+      'The newest version in the stores. Must be at least the minimum.';
+
+  @override
+  String get setAppAndroidUrl => 'Play Store link';
+
+  @override
+  String get setAppIosUrl => 'App Store link';
+
+  @override
+  String get setVersionFormat => 'Use the form 1.2.3, or leave it empty.';
+
+  @override
+  String get setHttpsLink => 'Must start with https://, or leave it empty.';
+
+  @override
+  String get setLatestBelowMin => 'Must be at least the minimum version.';
+
+  @override
+  String setMinAboveOwn(String version) {
+    return 'This phone has $version. Update it first, or this setting would block you too.';
+  }
+
+  @override
+  String setThisPhoneVersion(String version) {
+    return 'This phone: $version';
+  }
+
+  @override
+  String get setMinConfirmTitle => 'Require a new version?';
+
+  @override
+  String setMinConfirmBody(String version) {
+    return 'Every app older than $version will be blocked until it is updated, including offline collectors when they next connect.';
+  }
+
+  @override
+  String get setMinConfirmNoLink =>
+      'A store link is empty: those users will only see \"Ask your admin\".';
 }

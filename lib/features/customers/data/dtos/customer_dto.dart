@@ -89,6 +89,18 @@ abstract final class CreditHistoryDto {
       defaultCount: json['default_count'] ?? 0,
       totalLoans: json['total_loans'] ?? 0,
       onTimeRatio: json['on_time_ratio'] ?? 0,
+      cycles: [
+        for (final c
+            in (json['cycles'] as List? ?? const [])
+                .whereType<Map<String, dynamic>>())
+          CycleSummary(
+            cycleNo: (c['cycle_no'] as num? ?? 0).toInt(),
+            loanId: c['loan_id']?.toString() ?? '',
+            amount: (c['amount'] as num? ?? 0).toDouble(),
+            closedAt: DateFormatter.parse(c['closed_at']),
+            outcome: CycleOutcome.fromApi(c['outcome']?.toString() ?? ''),
+          ),
+      ],
     );
   }
 }

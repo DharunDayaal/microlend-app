@@ -18,9 +18,9 @@ class TracksModal extends StatefulWidget {
   final int totalWeeks;
   final double remainingBalance;
   final List<LoanTrackModel> loanTracks;
-  final DateTime issuedAt;
-  final bool isOverdueLoan;
-  final double? weeklyAmount;
+
+  /// The server's week rows for the loan.
+  final List<RepaymentRow> rows;
 
   const TracksModal({
     super.key,
@@ -30,9 +30,7 @@ class TracksModal extends StatefulWidget {
     required this.totalWeeks,
     required this.remainingBalance,
     required this.loanTracks,
-    required this.issuedAt,
-    this.isOverdueLoan = false,
-    this.weeklyAmount,
+    required this.rows,
   });
 
   static Future<void> show(
@@ -43,9 +41,7 @@ class TracksModal extends StatefulWidget {
     required int totalWeeks,
     required double remainingBalance,
     required List<LoanTrackModel> loanTracks,
-    required DateTime issuedAt,
-    bool isOverdueLoan = false,
-    double? weeklyAmount,
+    required List<RepaymentRow> rows,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -67,9 +63,7 @@ class TracksModal extends StatefulWidget {
           totalWeeks: totalWeeks,
           remainingBalance: remainingBalance,
           loanTracks: loanTracks,
-          issuedAt: issuedAt,
-          isOverdueLoan: isOverdueLoan,
-          weeklyAmount: weeklyAmount,
+          rows: rows,
         ),
       ),
     );
@@ -83,13 +77,7 @@ class _TracksModalState extends State<TracksModal> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final rows = RepaymentRows.build(
-      tracks: widget.loanTracks,
-      totalWeeks: widget.totalWeeks,
-      issuedAt: widget.issuedAt,
-      isOverdueLoan: widget.isOverdueLoan,
-      weeklyAmount: widget.weeklyAmount,
-    );
+    final rows = widget.rows;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

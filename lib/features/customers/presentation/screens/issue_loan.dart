@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:micro_lending_app/shared/helpers/route_guard.dart';
@@ -44,6 +46,9 @@ class _IssueLoanScreenState extends ConsumerState<IssueLoanScreen> {
   );
   late LoanTerms _terms = _defaults;
 
+  /// Waits for the user to stop changing the terms before asking the server.
+  Timer? _quoteTimer;
+
   PayoutMode _payout = PayoutMode.cash;
   bool _issuing = false;
 
@@ -84,6 +89,34 @@ class _IssueLoanScreenState extends ConsumerState<IssueLoanScreen> {
   void initState() {
     super.initState();
     _getCustomerDetails();
+    _requestQuote();
+  }
+
+  @override
+  void dispose() {
+    _quoteTimer?.cancel();
+    super.dispose();
+  }
+
+  void _onTermsChanged(LoanTerms terms) {
+    setState(() => _terms = terms); // the parent always has the latest
+    _quoteTimer?.cancel();
+    _quoteTimer = Timer(const Duration(milliseconds: 300), _requestQuote);
+  }
+
+  /// Asks the server what these terms would save, so the preview shows
+  /// exactly what gets issued. Until it answers (or offline), the same
+  /// maths runs on the phone.
+  Future<void> _requestQuote() async {
+    final terms = _terms;
+    if (!terms.isValid) return;
+    try {
+      final quote = await ref.read(loanRepositoryProvider).quote(terms);
+      // keep it only if the user hasn't changed the terms meanwhile
+      if (mounted) setState(() => _terms = _terms.withQuote(quote));
+    } on ApiException {
+      // keep the local preview; issuing checks the terms again
+    }
   }
 
   Future<void> _getCustomerDetails({String? customerId}) async {
@@ -305,8 +338,8 @@ class _IssueLoanScreenState extends ConsumerState<IssueLoanScreen> {
       customer: customer,
       initialTerms: _terms,
       defaults: _defaults,
-      onChanged: (t) =>
-          setState(() => _terms = t), // the parent always has the latest
+      quote: _terms.quote,
+      onChanged: _onTermsChanged,
     );
   }
 

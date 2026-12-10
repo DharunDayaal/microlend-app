@@ -16,4 +16,15 @@ class LauncherUtils {
       return false;
     }
   }
+
+  /// Opens a web or store link outside the app. False when it can't.
+  static Future<bool> openLink(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null || url.isEmpty) return false;
+    try {
+      return await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      return false;
+    }
+  }
 }

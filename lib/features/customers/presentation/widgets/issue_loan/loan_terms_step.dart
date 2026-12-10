@@ -19,6 +19,7 @@ import 'package:micro_lending_app/core/utils/formatters/currency_formatter.dart'
 import 'package:micro_lending_app/core/utils/formatters/date_formatter.dart';
 import 'package:micro_lending_app/core/utils/formatters/input_formatters.dart';
 import 'package:micro_lending_app/core/utils/formatters/text_formatter.dart';
+import 'package:micro_lending_app/features/loans/domain/entities/loan_quote.dart';
 import 'package:micro_lending_app/features/loans/domain/loan_helper.dart';
 
 /// Step 2 of issuing a loan. Starts from [initialTerms] (the user's saved
@@ -27,6 +28,9 @@ class LoanTermsStep extends StatefulWidget {
   final CustomerDetails customer;
   final LoanTerms initialTerms;
   final LoanTerms defaults;
+
+  /// The server's numbers for the current terms (from the parent).
+  final LoanQuote? quote;
   final ValueChanged<LoanTerms> onChanged;
 
   const LoanTermsStep({
@@ -34,6 +38,7 @@ class LoanTermsStep extends StatefulWidget {
     required this.customer,
     required this.initialTerms,
     required this.defaults,
+    this.quote,
     required this.onChanged,
   });
 
@@ -59,10 +64,10 @@ class _LoanTermsStepState extends State<LoanTermsStep> {
     return DateTime(n.year, n.month, n.day);
   }
 
-  DateTime _due(int week) => LoanHelper.scheduledDueDate(
-    week: week,
-    preferredDay: widget.customer.preferredPaymentDay,
-  );
+  /// The current terms with the server's numbers when they have arrived.
+  LoanTerms get _shown => _terms.withQuote(widget.quote);
+
+  DateTime _due(int week) => _shown.dueDate(week);
 
   List<int> _milestoneWeeks(int total) {
     if (total < 1) return const [];
@@ -74,7 +79,7 @@ class _LoanTermsStepState extends State<LoanTermsStep> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final t = _terms;
+    final t = _shown;
     final d = widget.defaults;
     final usingDefaults = t.sameRatesAs(d);
     final weeks = t.totalWeeks;
@@ -575,7 +580,7 @@ class _LoanTermsStepState extends State<LoanTermsStep> {
           Text(
             last
                 ? context.l10n.termsFinalSettlement
-                : CurrencyFormatter.format(_terms.weeklyInstallment),
+                : CurrencyFormatter.format(_shown.weeklyInstallment),
             textAlign: TextAlign.center,
             style: text.labelLarge?.copyWith(
               fontWeight: FontWeight.w700,

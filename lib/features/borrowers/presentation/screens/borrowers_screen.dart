@@ -26,7 +26,6 @@ import 'package:micro_lending_app/shared/design_system/constants/colors.dart';
 import 'package:micro_lending_app/shared/design_system/constants/sizes.dart';
 import 'package:micro_lending_app/core/utils/formatters/phone_formatter.dart';
 import 'package:micro_lending_app/core/utils/formatters/text_formatter.dart';
-import 'package:micro_lending_app/features/loans/domain/loan_helper.dart';
 
 enum BorrowerLoanState { active, overdue, none }
 
@@ -493,9 +492,7 @@ class BorrowerTile extends StatelessWidget {
                         totalWeeks: borrowerLoan.totalWeeks,
                         remainingBalance: borrowerLoan.outstandingAmount,
                         loanTracks: borrowerLoan.tracks,
-                        issuedAt: borrowerLoan.issuedAt,
-                        isOverdueLoan: borrowerLoan.isOverdueNow,
-                        weeklyAmount: borrowerLoan.weeklyPayableAmount,
+                        rows: borrowerLoan.weeks,
                       ),
                       backgroundColor: AppColors.darkRim,
                       prefixIcon: Icons.history,
@@ -507,18 +504,15 @@ class BorrowerTile extends StatelessWidget {
                     child: AppButton(
                       label: context.l10n.borrowersCollectPayment,
                       onPressed: () async {
-                        final payment = await PaymentSheet.show(
+                        // the same week the loan tracker uses
+                        final week = borrowerLoan.schedule.collectWeek;
+                        if (week == null) return;
+                        final payment = await PaymentSheet.showForWeek(
                           context,
                           customerId: borrowerLoan.customerId,
                           customerName: borrowerLoan.customerName ?? '',
-                          weekNumber: LoanHelper.nextCollectableWeek(
-                            borrowerLoan.tracks,
-                          ),
-                          totalWeeks: borrowerLoan.totalWeeks,
-                          targetAmount: borrowerLoan.weeklyPayableAmount,
-                          loanId: borrowerLoan.id,
-                          loanOutstandingAmount: borrowerLoan.outstandingAmount,
-                          issuedAt: borrowerLoan.issuedAt,
+                          loan: borrowerLoan,
+                          weekNumber: week,
                         );
                         if (payment == null) return;
                         if (payment.isQueued && context.mounted) {

@@ -93,7 +93,27 @@ void main() {
   testWidgets('an open loan keeps the button and the Collect buttons', (
     tester,
   ) async {
-    await pump(tester, loan('l1', outstanding: 600, tracks: [partial(1)]));
+    final now = DateTime.now();
+    await pump(
+      tester,
+      loan(
+        'l1',
+        outstanding: 600,
+        tracks: [partial(1)],
+        // the server's week row for the partly paid week
+        weeks: [
+          RepaymentRow(
+            week: 1,
+            track: partial(1),
+            target: 100,
+            collected: 40,
+            due: DateTime(now.year, now.month, now.day + 7),
+            state: RepaymentRowState.partial,
+            isExtension: false,
+          ),
+        ],
+      ),
+    );
     expect(recordButton, findsOneWidget);
     expect(find.text('Loan paid off'), findsNothing);
     await tester.scrollUntilVisible(collectButton.first, 300);

@@ -64,35 +64,6 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
         },
       );
 
-  /// Finished loans, newest first. Cycle numbers count from the first loan ever.
-  List<CycleSummary> get _completedCycles {
-    final all = [..._customerLoans]
-      ..sort((a, b) => a.issuedAt.compareTo(b.issuedAt)); // field assumed
-
-    final cycles = <CycleSummary>[];
-    for (var i = 0; i < all.length; i++) {
-      final l = all[i];
-      final s = l.status.toUpperCase();
-      if (s == 'ACTIVE' || s == 'OVERDUE') continue;
-
-      cycles.add(
-        CycleSummary(
-          cycleNo: i + 1,
-          loanId: l.id,
-          amount: l.nominalAmount.toDouble(), // field assumed
-          closedAt: l.closedAt, // field assumed
-          outcome: switch (s) {
-            'PAID_OFF' =>
-              CycleOutcome.paid, // needs a backend flag to be "delayed"
-            'DEFAULTED' => CycleOutcome.defaulted,
-            _ => CycleOutcome.closed,
-          },
-        ),
-      );
-    }
-    return cycles.reversed.toList();
-  }
-
   Future<void> _issueLoan() async {
     final issued = await context.push(AppRoutes.issueLoan(widget.customerId));
     if (issued == true && mounted) _loadDatas();
@@ -455,12 +426,14 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                       if (loan != null) ...[
                         ActiveFacilityCard(
                           loan: loan,
-                          preferredDay: _customerDetails?.preferredPaymentDay,
                           onLoanChanged: _loadDatas,
                         ),
                         AppGap.h24,
                       ],
-                      CreditHistoryCard(cycles: _completedCycles),
+                      CreditHistoryCard(
+                        cycles:
+                            _customerDetails?.creditHistory.cycles ?? const [],
+                      ),
                       SocialNetworkCard(
                         customerDetails: _customerDetails,
                         referrals: _customerReferrals,

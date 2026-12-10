@@ -1841,6 +1841,11 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
+  String trackerOverdueWeeksLate(int weeks, int days) {
+    return '$weeksவா • $days நா தாமதம்';
+  }
+
+  @override
   String get trackerDueToday => 'இன்று செலுத்த வேண்டும்';
 
   @override
@@ -5129,4 +5134,88 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get deactBackToSignIn => 'உள்நுழைவுக்குத் திரும்பு';
+
+  @override
+  String get updateHeading => 'புதுப்பிப்பு தேவை';
+
+  @override
+  String get updateBody =>
+      'இந்த செயலி பதிப்பு இனி ஆதரிக்கப்படாது. கட்டணங்களை தொடர்ந்து வசூலிக்க புதுப்பிக்கவும். இந்த போனில் சேமிக்கப்பட்ட கட்டணங்கள் வைக்கப்பட்டு, புதுப்பித்த பிறகு ஒத்திசைக்கப்படும்.';
+
+  @override
+  String get updateYourVersion => 'உங்கள் பதிப்பு';
+
+  @override
+  String get updateRequiredVersion => 'தேவையான பதிப்பு';
+
+  @override
+  String get updateButton => 'இப்போது புதுப்பிக்கவும்';
+
+  @override
+  String get updateStoreUnavailable =>
+      'ஸ்டோரைத் திறக்க முடியவில்லை. ஸ்டோரிலிருந்து செயலியை புதுப்பிக்கவும்.';
+
+  @override
+  String get updateAskAdmin =>
+      'செயலியின் புதிய பதிப்பை உங்கள் நிர்வாகியிடம் கேளுங்கள்.';
+
+  @override
+  String get setSecApp => 'செயலி பதிப்பு';
+
+  @override
+  String get setSecAppHelp =>
+      'குறைந்தபட்ச பதிப்பை விட பழைய செயலிகள் தடுக்கப்பட்டு புதுப்பிக்கக் கேட்கப்படும். எல்லா பதிப்புகளையும் அனுமதிக்க குறைந்தபட்சத்தை காலியாக விடவும்.';
+
+  @override
+  String get setAppMinVersion => 'குறைந்தபட்ச பதிப்பு';
+
+  @override
+  String get setAppMinVersionHelp =>
+      'எ.கா. 1.1.0. புதிய பதிப்பு ஸ்டோரில் வந்த பிறகே உயர்த்தவும்.';
+
+  @override
+  String get setAppLatestVersion => 'சமீபத்திய பதிப்பு';
+
+  @override
+  String get setAppLatestVersionHelp =>
+      'ஸ்டோரில் உள்ள புதிய பதிப்பு. குறைந்தபட்சத்தை விட குறையக்கூடாது.';
+
+  @override
+  String get setAppAndroidUrl => 'Play Store இணைப்பு';
+
+  @override
+  String get setAppIosUrl => 'App Store இணைப்பு';
+
+  @override
+  String get setVersionFormat =>
+      '1.2.3 வடிவில் உள்ளிடவும், அல்லது காலியாக விடவும்.';
+
+  @override
+  String get setHttpsLink =>
+      'https:// என தொடங்க வேண்டும், அல்லது காலியாக விடவும்.';
+
+  @override
+  String get setLatestBelowMin => 'குறைந்தபட்ச பதிப்பை விட குறையக்கூடாது.';
+
+  @override
+  String setMinAboveOwn(String version) {
+    return 'இந்த போனில் $version உள்ளது. முதலில் இதை புதுப்பிக்கவும், இல்லையெனில் இந்த அமைப்பு உங்களையும் தடுக்கும்.';
+  }
+
+  @override
+  String setThisPhoneVersion(String version) {
+    return 'இந்த போன்: $version';
+  }
+
+  @override
+  String get setMinConfirmTitle => 'புதிய பதிப்பை கட்டாயமாக்கவா?';
+
+  @override
+  String setMinConfirmBody(String version) {
+    return '$version-ஐ விட பழைய எல்லா செயலிகளும் புதுப்பிக்கும் வரை தடுக்கப்படும், ஆஃப்லைன் வசூலிப்பவர்கள் அடுத்து இணையும்போதும்.';
+  }
+
+  @override
+  String get setMinConfirmNoLink =>
+      'ஒரு ஸ்டோர் இணைப்பு காலியாக உள்ளது: அந்த பயனர்கள் \"நிர்வாகியிடம் கேளுங்கள்\" என்பதை மட்டுமே பார்ப்பார்கள்.';
 }

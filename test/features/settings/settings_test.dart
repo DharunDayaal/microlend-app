@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:micro_lending_app/core/app_version/app_version.dart';
 import 'package:micro_lending_app/core/network/api_client.dart';
 import 'package:micro_lending_app/core/network/api_exception.dart';
 import 'package:micro_lending_app/core/storage/storage_providers.dart';
@@ -111,8 +112,8 @@ class _FakeRepo implements SettingsRepository {
   }
 
   @override
-  Future<(int, AuthSettings)> fetchPublicAuth() async =>
-      (latest.version, latest.auth);
+  Future<(int, AuthSettings, AppVersionSettings)> fetchPublicAuth() async =>
+      (latest.version, latest.auth, latest.app);
 
   @override
   Future<AppSettings> update(
@@ -315,21 +316,6 @@ void main() {
       expect(LoanHelper.totalWeeksFromMonths(2.5), 11); // 10.825
     });
 
-    test('overdue grace weeks', () {
-      final now = DateTime(2026, 3, 1);
-      final issued = now.subtract(const Duration(days: 7 * 4 + 3));
-      bool overdue() => LoanHelper.isOverdue(
-        issuedAt: issued,
-        totalWeeks: 4,
-        isActive: true,
-        balance: 100,
-        now: now,
-      );
-      expect(overdue(), true);
-      AppSettings.current = parsed(); // 1 grace week
-      expect(overdue(), false);
-    });
-
     test('offline payment window', () {
       expect(PendingPayment.syncDeadline, const Duration(days: 7));
       AppSettings.current = parsed();
@@ -461,6 +447,73 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.sent, isNull);
       expect(find.text('Use each value only once'), findsOneWidget);
+    });
+
+    group('app version', () {
+      setUp(() => AppVersion.current = '1.1.0+2');
+
+      Future<void> enter(WidgetTester tester, String label, String v) async {
+        await tester.scrollUntilVisible(field(label), 300, scrollable: list());
+        await tester.enterText(field(label), v);
+        await tester.pump();
+      }
+
+      testWidgets('a new minimum is saved after confirming', (tester) async {
+        await pump(tester);
+        await enter(tester, 'Minimum version', '1.1.0');
+        await enter(tester, 'Latest version', '1.1.0');
+        await enter(tester, 'Play Store link', 'https://play.google.com/x');
+        await enter(tester, 'App Store link', 'https://apps.apple.com/x');
+        await tester.tap(find.text('Save changes'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Require a new version?'), findsOneWidget);
+        expect(repo.sent, isNull); // not before the admin confirms
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text('Save changes'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(repo.sent, {
+          'app': {
+            'min_version': '1.1.0',
+            'latest_version': '1.1.0',
+            'android_url': 'https://play.google.com/x',
+            'ios_url': 'https://apps.apple.com/x',
+          },
+        });
+      });
+
+      testWidgets('a minimum above this phone is refused', (tester) async {
+        await pump(tester);
+        await enter(tester, 'Minimum version', '1.2.0');
+        await tester.tap(find.text('Save changes'));
+        await tester.pumpAndSettle();
+        expect(repo.sent, isNull);
+        expect(
+          find.text(
+            'This phone has 1.1.0. Update it first, or this setting would '
+            'block you too.',
+          ),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('versions and links are checked', (tester) async {
+        await pump(tester);
+        await enter(tester, 'Latest version', '1.1');
+        await enter(tester, 'App Store link', 'http://apps.apple.com/x');
+        await tester.tap(find.text('Save changes'));
+        await tester.pumpAndSettle();
+        expect(repo.sent, isNull);
+        expect(find.text('Use the form 1.2.3, or leave it empty.'), findsOne);
+        expect(
+          find.text('Must start with https://, or leave it empty.'),
+          findsOne,
+        );
+      });
     });
 
     testWidgets('only a super admin can edit', (tester) async {

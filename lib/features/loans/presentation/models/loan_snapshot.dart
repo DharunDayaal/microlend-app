@@ -3,11 +3,9 @@ import 'dart:math' as math;
 export 'package:micro_lending_app/features/loans/domain/entities/loan_stage.dart';
 
 import 'package:flutter/material.dart';
-import 'package:micro_lending_app/features/loans/presentation/widgets/repayment_track_list.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/loan.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/loan_stage.dart';
 import 'package:micro_lending_app/shared/design_system/constants/colors.dart';
-import 'package:micro_lending_app/features/loans/domain/loan_helper.dart';
 
 /// How a stage looks. The one place that maps status to label, colour and icon.
 class LoanStatusView {
@@ -65,8 +63,8 @@ class LoanStatusView {
   };
 }
 
-/// Everything the detail screen shows, derived from one loan.
-/// Built fresh on every build, so "today" is never stale.
+/// Everything the detail screen shows, read from the server's `schedule`
+/// and `weeks` for one loan. Only the choice of rows to show is made here.
 class LoanSnapshot {
   final LoanModel loan;
   final LoanStage stage;
@@ -90,51 +88,26 @@ class LoanSnapshot {
     required this.paidWeeks,
   });
 
-  factory LoanSnapshot.of(LoanModel loan, {DateTime? now}) {
-    final n = now ?? DateTime.now();
-    final today = DateTime(n.year, n.month, n.day);
-    final rows = RepaymentRows.fromLoan(loan);
+  factory LoanSnapshot.of(LoanModel loan) {
+    final schedule = loan.schedule;
+    final rows = loan.weeks;
+    final stage = loanStageOf(schedule.stage);
 
-    var stage = loanStageOf(loan.status);
-    if (stage == LoanStage.active && loan.isOverdueNow) {
-      stage = LoanStage.overdue;
-    }
-
-    final open = LoanStatusView.of(stage).isOpen;
-    bool isPastDue(RepaymentRow r) => r.isExtension || r.due.isBefore(today);
-
-    final owed = open
-        ? rows
-              .where(
-                (r) => r.state != RepaymentRowState.paid && r.remaining > 0,
-              )
-              .toList()
+    final owed = LoanStatusView.of(stage).isOpen
+        ? rows.where((r) => r.isOwed).toList()
         : <RepaymentRow>[];
-    final pastDue = owed.where(isPastDue).toList();
-    final upcoming = owed.where((r) => !isPastDue(r)).firstOrNull;
-
-    final raw = pastDue.fold<double>(0, (sum, r) => sum + r.remaining);
-    final overdue = math.min(raw, math.max(0.0, loan.outstandingAmount));
-
-    // The backend only refreshes the status lazily: a past-due week with money
-    // left means the loan is overdue, whatever the stored status says.
-    if (stage == LoanStage.active && overdue > 0) stage = LoanStage.overdue;
-
-    var daysLate = pastDue.isEmpty
-        ? 0
-        : today.difference(pastDue.first.due).inDays;
-    if (pastDue.isNotEmpty && daysLate < 1) daysLate = 1;
+    bool isLate(RepaymentRow r) => r.isLateOn(schedule.asOf);
 
     return LoanSnapshot._(
       loan: loan,
       stage: stage,
       rows: rows,
       owedRows: owed,
-      pastDueRows: pastDue,
-      nextUpcoming: upcoming,
-      overdueAmount: overdue,
-      daysLate: daysLate,
-      paidWeeks: rows.where((r) => r.state == RepaymentRowState.paid).length,
+      pastDueRows: owed.where(isLate).toList(),
+      nextUpcoming: owed.where((r) => !isLate(r)).firstOrNull,
+      overdueAmount: schedule.overdueAmount,
+      daysLate: schedule.daysLate,
+      paidWeeks: schedule.paidWeeks,
     );
   }
 
@@ -146,8 +119,7 @@ class LoanSnapshot {
 
   bool get hasBanner => stage != LoanStage.active && stage != LoanStage.unknown;
 
-  DateTime get maturityDate =>
-      LoanHelper.dueDateForWeek(loan.issuedAt, loan.totalWeeks);
+  DateTime get maturityDate => loan.schedule.maturityDate ?? loan.issuedAt;
 
   int get hiddenPastDue => math.max(0, pastDueRows.length - 3);
 

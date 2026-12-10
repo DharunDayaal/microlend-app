@@ -12,7 +12,6 @@ import 'package:micro_lending_app/shared/design_system/constants/sizes.dart';
 import 'package:micro_lending_app/core/utils/formatters/currency_formatter.dart';
 import 'package:micro_lending_app/core/utils/formatters/date_formatter.dart';
 import 'package:micro_lending_app/core/utils/formatters/text_formatter.dart';
-import 'package:micro_lending_app/features/loans/domain/loan_helper.dart';
 
 enum PayoutMode { cash, bank }
 
@@ -43,10 +42,7 @@ class LoanDisburseStep extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final t = terms;
     final weeks = t.totalWeeks;
-    final firstDue = LoanHelper.scheduledDueDate(
-      week: 1,
-      preferredDay: customer.preferredPaymentDay,
-    );
+    final firstDue = t.dueDate(1);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

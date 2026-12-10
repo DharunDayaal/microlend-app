@@ -1,6 +1,7 @@
 import 'package:micro_lending_app/core/pagination/paged_result.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/collections_due.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/loan.dart';
+import 'package:micro_lending_app/features/loans/domain/entities/loan_quote.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/loan_terms.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/manual_loan_status.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/payment_result.dart';
@@ -90,6 +91,9 @@ class PendingAwareLoanRepository implements LoanRepository {
     idempotencyKey: idempotencyKey,
     collectedAt: collectedAt,
   );
+
+  @override
+  Future<LoanQuote> quote(LoanTerms terms) => _inner.quote(terms);
 
   @override
   Future<LoanModel> issueLoan({

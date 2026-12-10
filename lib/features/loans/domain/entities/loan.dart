@@ -1,4 +1,8 @@
-import 'package:micro_lending_app/features/loans/domain/loan_helper.dart';
+import 'package:micro_lending_app/features/loans/domain/entities/loan_schedule.dart';
+import 'package:micro_lending_app/features/loans/domain/entities/repayment_row.dart';
+
+export 'package:micro_lending_app/features/loans/domain/entities/loan_schedule.dart';
+export 'package:micro_lending_app/features/loans/domain/entities/repayment_row.dart';
 
 /// Loan entities used across the app. Plain Dart: no JSON here.
 /// Parsing lives in `features/loans/data/dtos/loan_dto.dart`.
@@ -28,17 +32,12 @@ class LoanModel {
   final String? customerName;
   final String? phoneNumber;
 
-  /// Overdue as the server says, or because the term has run out with money
-  /// still owed (the server flag can lag until the loan is re-read).
-  bool get isOverdueNow =>
-      isOverdue ||
-      status.toUpperCase() == 'OVERDUE' ||
-      LoanHelper.isOverdue(
-        issuedAt: issuedAt,
-        totalWeeks: totalWeeks,
-        isActive: status.toUpperCase() == 'ACTIVE',
-        balance: outstandingAmount,
-      );
+  /// Stage, overdue, next due, progress: worked out by the server.
+  final LoanSchedule schedule;
+
+  /// Every week row the tracker shows. Sent with loan details and
+  /// collections due; empty on list rows.
+  final List<RepaymentRow> weeks;
 
   const LoanModel({
     required this.id,
@@ -65,7 +64,26 @@ class LoanModel {
     required this.isOverdue,
     this.customerName,
     this.phoneNumber,
+    required this.schedule,
+    this.weeks = const [],
   });
+
+  /// The due date of [week], from the server's week rows. A week past the
+  /// rows steps on from the server's collect week (weeks are 7 days apart).
+  DateTime dueDateOf(int week) {
+    for (final row in weeks) {
+      if (row.week == week) return row.due;
+    }
+    final s = schedule;
+    if (s.collectWeek != null && s.collectDueDate != null) {
+      return s.collectDueDate!.add(Duration(days: 7 * (week - s.collectWeek!)));
+    }
+    if (weeks.isNotEmpty) {
+      return weeks.last.due.add(Duration(days: 7 * (week - weeks.last.week)));
+    }
+    final issued = issuedAt.toLocal();
+    return DateTime(issued.year, issued.month, issued.day + 7 * week);
+  }
 
   LoanModel copyWith({
     List<LoanTrackModel>? tracks,
@@ -73,6 +91,8 @@ class LoanModel {
     double? outstandingAmount,
     String? status,
     bool? isOverdue,
+    LoanSchedule? schedule,
+    List<RepaymentRow>? weeks,
   }) {
     return LoanModel(
       id: id,
@@ -99,6 +119,8 @@ class LoanModel {
       isOverdue: isOverdue ?? this.isOverdue,
       customerName: customerName,
       phoneNumber: phoneNumber,
+      schedule: schedule ?? this.schedule,
+      weeks: weeks ?? this.weeks,
     );
   }
 }

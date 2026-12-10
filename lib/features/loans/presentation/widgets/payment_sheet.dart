@@ -16,7 +16,6 @@ import 'package:micro_lending_app/shared/design_system/constants/sizes.dart';
 import 'package:micro_lending_app/core/utils/formatters/currency_formatter.dart';
 import 'package:micro_lending_app/core/utils/formatters/date_formatter.dart';
 import 'package:micro_lending_app/core/utils/formatters/text_formatter.dart';
-import 'package:micro_lending_app/features/loans/domain/loan_helper.dart';
 import 'package:micro_lending_app/shared/helpers/snackbar_helper.dart';
 import 'package:micro_lending_app/core/network/api_exception.dart';
 
@@ -28,7 +27,9 @@ class PaymentSheet extends ConsumerStatefulWidget {
   final String customerName;
   final int weekNumber;
   final int totalWeeks;
-  final DateTime issuedAt;
+
+  /// The due date of [weekNumber], as the server worked it out.
+  final DateTime dueDate;
   final double targetAmount;
   final double loanOutstandingAmount;
   final String loanId;
@@ -41,7 +42,7 @@ class PaymentSheet extends ConsumerStatefulWidget {
     required this.customerName,
     required this.weekNumber,
     required this.totalWeeks,
-    required this.issuedAt,
+    required this.dueDate,
     required this.targetAmount,
     required this.loanOutstandingAmount,
     required this.loanId,
@@ -55,7 +56,7 @@ class PaymentSheet extends ConsumerStatefulWidget {
     required String customerName,
     required int weekNumber,
     required int totalWeeks,
-    required DateTime issuedAt,
+    required DateTime dueDate,
     required double targetAmount,
     required double loanOutstandingAmount,
     required String loanId,
@@ -80,7 +81,7 @@ class PaymentSheet extends ConsumerStatefulWidget {
           customerName: customerName,
           weekNumber: weekNumber,
           totalWeeks: totalWeeks,
-          issuedAt: issuedAt,
+          dueDate: dueDate,
           targetAmount: targetAmount,
           loanOutstandingAmount: loanOutstandingAmount,
           loanId: loanId,
@@ -107,18 +108,16 @@ class PaymentSheet extends ConsumerStatefulWidget {
       return Future.value(null);
     }
 
+    final row = loan.weeks.where((r) => r.week == weekNumber).firstOrNull;
     final PaymentStatus status;
     if (track != null && track.status == 'PARTIAL') {
       status = PaymentStatus.partial;
     } else if (weekNumber > loan.totalWeeks) {
       status = PaymentStatus.overdue;
+    } else if (row != null && row.isLateOn(loan.schedule.asOf)) {
+      status = PaymentStatus.unpaid;
     } else {
-      final dueDate = LoanHelper.dueDateForWeek(loan.issuedAt, weekNumber);
-      final today = DateTime.now();
-      final isPast = dueDate.isBefore(
-        DateTime(today.year, today.month, today.day),
-      );
-      status = isPast ? PaymentStatus.unpaid : PaymentStatus.newPayment;
+      status = PaymentStatus.newPayment;
     }
 
     return show(
@@ -127,7 +126,7 @@ class PaymentSheet extends ConsumerStatefulWidget {
       customerName: customerName,
       weekNumber: weekNumber,
       totalWeeks: loan.totalWeeks,
-      issuedAt: loan.issuedAt,
+      dueDate: loan.dueDateOf(weekNumber),
       targetAmount: loan.weeklyPayableAmount,
       loanOutstandingAmount: loan.outstandingAmount,
       loanId: loan.id,
@@ -149,10 +148,7 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
   bool _isSubmitting = false;
   _PaymentMethod _method = _PaymentMethod.cash;
 
-  late final DateTime _dueDate = LoanHelper.dueDateForWeek(
-    widget.issuedAt,
-    widget.weekNumber,
-  );
+  DateTime get _dueDate => widget.dueDate;
 
   bool get _isDueToday {
     final today = DateTime.now();

@@ -464,11 +464,7 @@ class LoanBalanceCard extends StatelessWidget {
     final loan = s.loan;
     final cleared = loan.outstandingAmount <= 0;
 
-    final progress = RecoveryProgress(
-      total: loan.totalPayableAmount,
-      collected: loan.totalCollected,
-      overdue: s.overdueAmount,
-    );
+    final progress = RecoveryProgress.of(loan.schedule);
     final outColor = cleared
         ? AppColors.success
         : s.stage == LoanStage.overdue
