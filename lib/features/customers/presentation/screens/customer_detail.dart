@@ -43,11 +43,19 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
       ref.read(customerDetailProvider(widget.customerId));
 
   CustomerDetails? get _customerDetails => _s.details;
-  List<LoanItem> get _customerLoans => _s.loans;
   LoanModel? get _activeOrOverdueLoanDetails => _s.openLoan;
   List<ReferralItem> get _customerReferrals => _s.referrals;
   bool get _isLoading => _s.isLoading;
   bool get _hasOpenLoan => _s.hasOpenLoan;
+
+  /// Every loan the customer has had, open or closed (server count).
+  int get _totalLoans => _customerDetails?.creditHistory.totalLoans ?? 0;
+
+  /// With an open loan, the cycle it belongs to; otherwise the cycle the
+  /// next loan would start.
+  String _cycleLabel(BuildContext context) => _hasOpenLoan
+      ? context.l10n.profileCycleN(_totalLoans)
+      : context.l10n.custCycleEligible('${_totalLoans + 1}');
 
   @override
   void initState() {
@@ -235,14 +243,7 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                                                 ),
                                                 Flexible(
                                                   child: Text(
-                                                    context.l10n
-                                                        .custCycleEligible(
-                                                          _customerDetails
-                                                                  ?.creditHistory
-                                                                  .totalLoans
-                                                                  .toString() ??
-                                                              '0',
-                                                        ),
+                                                    _cycleLabel(context),
                                                     maxLines: 1,
                                                     overflow:
                                                         TextOverflow.ellipsis,
@@ -454,7 +455,7 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
       ),
       bottomNavigationBar: IssueLoanBar(
         customerName: _customerDetails?.customerName ?? '',
-        cycleNo: _customerLoans.length + 1,
+        cycleNo: _totalLoans + 1,
         canIssue: !_isLoading && _customerDetails != null && !_hasOpenLoan,
         blockedMessage: _hasOpenLoan ? context.l10n.custCloseActiveFirst : null,
         onPressed: _issueLoan,
