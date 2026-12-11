@@ -3,10 +3,13 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:micro_lending_app/core/app_version/app_version.dart';
 import 'package:micro_lending_app/core/network/app_version_interceptor.dart';
+import 'package:micro_lending_app/features/app_update/presentation/app_update_controller.dart';
 import 'package:micro_lending_app/features/app_update/presentation/update_required_screen.dart';
+import 'package:micro_lending_app/features/settings/domain/app_settings.dart';
 import 'package:micro_lending_app/l10n/app_localizations.dart';
 import 'package:micro_lending_app/shared/design_system/theme/theme.dart';
 
@@ -105,6 +108,33 @@ void main() {
     test('other errors are not an update', () async {
       final (update, _) = await send(500, {'success': false, 'code': 'X'});
       expect(update, isNull);
+    });
+  });
+
+  group('AppUpdateController', () {
+    const tooNew = AppVersionSettings(minVersion: '9.0.0');
+    const ok = AppVersionSettings(minVersion: '1.0.0');
+
+    test('lowering the minimum again lifts the settings block', () {
+      AppVersion.current = '1.0.0+1';
+      final c = ProviderContainer.test();
+      final updates = c.read(appUpdateProvider.notifier);
+      updates.checkMinimum(tooNew);
+      expect(c.read(appUpdateProvider)?.minVersion, '9.0.0');
+      updates.checkMinimum(ok);
+      expect(c.read(appUpdateProvider), isNull);
+    });
+
+    test("the server's 426 stays, whatever the settings say", () {
+      AppVersion.current = '1.0.0+1';
+      final c = ProviderContainer.test();
+      final updates = c.read(appUpdateProvider.notifier);
+      updates.required(
+        const UpdateRequired(minVersion: '1.1.0', androidUrl: '', iosUrl: ''),
+      );
+      updates.checkMinimum(ok);
+      updates.checkMinimum(tooNew);
+      expect(c.read(appUpdateProvider)?.minVersion, '1.1.0');
     });
   });
 

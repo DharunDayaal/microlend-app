@@ -13,17 +13,31 @@ class AppUpdateController extends Notifier<UpdateRequired?> {
   @override
   UpdateRequired? build() => null;
 
-  /// The server answered 426 APP_UPDATE_REQUIRED.
-  void required(UpdateRequired update) => state = update;
+  /// The block came from the settings (not from the server's 426).
+  bool _fromSettings = false;
+
+  /// The server answered 426 APP_UPDATE_REQUIRED. Kept until the app
+  /// restarts: the server refuses this version whatever the settings say.
+  void required(UpdateRequired update) {
+    _fromSettings = false;
+    state = update;
+  }
 
   /// From the settings, at start and after each refresh: block this version
-  /// if it is older than the minimum. Never un-blocks: only an update does.
+  /// if it is older than the minimum, and lift a block the settings made
+  /// once the minimum is lowered again (an admin's mistake undone).
   void checkMinimum(AppVersionSettings app) {
-    if (!AppVersion.isOlderThan(AppVersion.current, app.minVersion)) return;
-    state = UpdateRequired(
-      minVersion: app.minVersion,
-      androidUrl: app.androidUrl,
-      iosUrl: app.iosUrl,
-    );
+    if (AppVersion.isOlderThan(AppVersion.current, app.minVersion)) {
+      if (state != null && !_fromSettings) return; // the server's 426 wins
+      _fromSettings = true;
+      state = UpdateRequired(
+        minVersion: app.minVersion,
+        androidUrl: app.androidUrl,
+        iosUrl: app.iosUrl,
+      );
+    } else if (_fromSettings) {
+      _fromSettings = false;
+      state = null;
+    }
   }
 }
