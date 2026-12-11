@@ -133,6 +133,42 @@ void main() {
       expect(find.text('Update now'), findsOneWidget);
     });
 
+    testWidgets('in place of the app, a store that won\'t open says so', (
+      tester,
+    ) async {
+      AppVersion.current = '1.0.0+1';
+      // mounted like app.dart does: the builder replaces the Navigator
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (_, _) => UpdateRequiredScreen.standalone(
+            // no app handles this link, so opening it fails
+            const UpdateRequired(
+              minVersion: '1.1.0',
+              androidUrl: 'nostore://x',
+              iosUrl: 'nostore://x',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // the launcher answers over a platform channel: let it run for real
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Update now'));
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      });
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(
+        find.text(
+          "Couldn't open the store. Please update the app from the store.",
+        ),
+        findsOneWidget,
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 10));
+    });
+
     testWidgets('without a store link it asks for the admin instead', (
       tester,
     ) async {

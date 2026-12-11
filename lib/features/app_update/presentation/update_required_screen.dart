@@ -19,6 +19,16 @@ class UpdateRequiredScreen extends StatelessWidget {
   final UpdateRequired update;
   const UpdateRequiredScreen({super.key, required this.update});
 
+  /// The screen for [MaterialApp.builder], which replaces the Navigator. It
+  /// gets its own Overlay so its snackbars (store unavailable) can show.
+  static Widget standalone(UpdateRequired update) => Overlay(
+    // a new update replaces the screen; initialEntries are read only once
+    key: ObjectKey(update),
+    initialEntries: [
+      OverlayEntry(builder: (_) => UpdateRequiredScreen(update: update)),
+    ],
+  );
+
   String get _storeUrl =>
       (Platform.isIOS ? update.iosUrl : update.androidUrl).trim();
 

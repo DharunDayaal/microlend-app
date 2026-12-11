@@ -25,7 +25,7 @@ class App extends ConsumerWidget {
       // a too-old app shows only the update screen; otherwise a notice at the
       // top when the connection or payment sync changes
       builder: (context, child) => update != null
-          ? UpdateRequiredScreen(update: update)
+          ? UpdateRequiredScreen.standalone(update)
           : ConnectionFrame(child: child ?? const SizedBox.shrink()),
       scaffoldMessengerKey: rootMessengerKey,
       locale: ref.watch(localeProvider),
