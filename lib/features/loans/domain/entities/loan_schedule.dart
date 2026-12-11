@@ -5,6 +5,15 @@ class LoanSchedule {
   /// The day these values were worked out for.
   final DateTime asOf;
 
+  /// The day to judge lateness on: the phone's today, or [asOf] if later.
+  /// A saved answer (offline) has an old [asOf]; weeks due since then are
+  /// late now, even though the server hasn't said so yet.
+  DateTime get today {
+    final now = DateTime.now();
+    final local = DateTime(now.year, now.month, now.day);
+    return local.isAfter(asOf) ? local : asOf;
+  }
+
   /// ACTIVE, OVERDUE, PAID_OFF, CLOSED or DEFAULTED. ACTIVE becomes OVERDUE
   /// as soon as a week is late.
   final String stage;

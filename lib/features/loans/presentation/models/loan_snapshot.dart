@@ -96,7 +96,7 @@ class LoanSnapshot {
     final owed = LoanStatusView.of(stage).isOpen
         ? rows.where((r) => r.isOwed).toList()
         : <RepaymentRow>[];
-    bool isLate(RepaymentRow r) => r.isLateOn(schedule.asOf);
+    bool isLate(RepaymentRow r) => r.isLateOn(schedule.today);
 
     return LoanSnapshot._(
       loan: loan,

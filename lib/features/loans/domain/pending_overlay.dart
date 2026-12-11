@@ -141,7 +141,7 @@ abstract final class PendingOverlay {
     }
 
     final owed = weeks.where((r) => r.isOwed).toList();
-    final late = owed.where((r) => r.isLateOn(s.asOf)).toList();
+    final late = owed.where((r) => r.isLateOn(s.today)).toList();
     final overdue = math.min(
       late.fold<double>(0, (sum, r) => sum + r.remaining),
       outstanding,
@@ -160,7 +160,7 @@ abstract final class PendingOverlay {
       overdueWeeks: late.length,
       daysLate: late.isEmpty
           ? 0
-          : math.max(1, s.asOf.difference(late.first.due).inDays),
+          : math.max(1, s.today.difference(late.first.due).inDays),
       nextDueWeek: () => nextOwed?.week,
       nextDueDate: () => nextOwed?.due,
       paidWeeks: weeks.where((r) => r.isPaid).length,

@@ -57,7 +57,7 @@ class RepaymentRow {
   /// Money is still owed on this week.
   bool get isOwed => !isPaid && remaining > 0;
 
-  /// Late on [asOf] (the day the server worked the schedule out for).
+  /// Late on [asOf] (see [LoanSchedule.today]).
   bool isLateOn(DateTime asOf) => isExtension || due.isBefore(asOf);
 
   /// [rows] of a loan with [outstanding] left. Once nothing is owed, a week

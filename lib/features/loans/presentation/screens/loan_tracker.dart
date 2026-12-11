@@ -520,7 +520,7 @@ class _LoanTrackerScreenState extends ConsumerState<LoanTrackerScreen> {
         : loan.weeklyPayableAmount;
 
     // days from the server's "today" to the due date
-    final diff = dueDate.difference(schedule.asOf).inDays;
+    final diff = dueDate.difference(schedule.today).inDays;
     final label = context.l10n.trackerWeekShortDate(
       nextWeek,
       DateFormat('d MMM').format(dueDate),
