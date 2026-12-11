@@ -4700,6 +4700,26 @@ class AppLocalizationsTa extends AppLocalizations {
       'இந்தக் கடனில் இனி கட்டணம் பதிவு செய்ய முடியாது.';
 
   @override
+  String trackerWeekCollected(int week) {
+    return 'வாரம் $week வசூலிக்கப்பட்டது';
+  }
+
+  @override
+  String trackerWeekPartlyPaid(int week) {
+    return 'வாரம் $week பகுதியாகச் செலுத்தப்பட்டது';
+  }
+
+  @override
+  String trackerCollectRestBelow(int week, int next, String date) {
+    return 'மீதியை கீழே உள்ள வாரம் $week-இல் வசூலிக்கவும். வாரம் $next $date அன்று செலுத்த வேண்டும்.';
+  }
+
+  @override
+  String trackerNextWeekDue(int next, String date) {
+    return 'வாரம் $next $date அன்று செலுத்த வேண்டும். இந்த வாரம் முடிந்த பிறகு பதிவு செய்யலாம்.';
+  }
+
+  @override
   String get expStorageDenied =>
       'Lending Docs-இல் கோப்புகளைச் சேமிக்க சேமிப்பக அனுமதியை வழங்குங்கள்.';
 

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:micro_lending_app/features/loans/presentation/formatting/payment_flags.dart';
 import 'package:micro_lending_app/l10n/l10n_ext.dart';
+import 'package:micro_lending_app/core/utils/formatters/date_formatter.dart';
 import 'package:micro_lending_app/shared/design_system/styles/spacing_style.dart';
 import 'package:micro_lending_app/shared/widgets/app_button.dart';
 import 'package:micro_lending_app/shared/widgets/app_icon_button.dart';
@@ -92,6 +93,7 @@ class _LoanTrackerScreenState extends ConsumerState<LoanTrackerScreen> {
       AppSnackbar.info(context, context.l10n.trackerOnlyOpenLoans);
       return;
     }
+    if (loan.collectWeekIsAhead) return; // the bar says when it opens
     final result = await PaymentSheet.showForWeek(
       context,
       customerId: _h.borrower?.id ?? '',
@@ -202,6 +204,8 @@ class _LoanTrackerScreenState extends ConsumerState<LoanTrackerScreen> {
                   // a closed or paid-off loan shows its state, not a button
                   child: loan != null && !_takesPayments(loan)
                       ? _ClosedLoanBar(loan: loan)
+                      : loan != null && loan.collectWeekIsAhead
+                      ? _WeekCollectedBar(loan: loan)
                       : AppButton(
                           label: context.l10n.trackerRecordWeekly,
                           onPressed: loan == null ? null : _recordNewPayment,
@@ -678,7 +682,6 @@ class _ClosedLoanBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final text = Theme.of(context).textTheme;
     final stage = loanStageOf(loan.status);
     final paidOff = stage == LoanStage.paidOff || loan.outstandingAmount <= 0;
 
@@ -688,6 +691,61 @@ class _ClosedLoanBar extends StatelessWidget {
         ? (AppColors.progressDanger, Icons.block_rounded)
         : (AppColors.darkOnSurfaceMuted, Icons.lock_outline_rounded);
 
+    return _StatusBar(
+      color: color,
+      icon: icon,
+      title: paidOff
+          ? l.trackerClosedPaidOff
+          : l.trackerClosedStatus(stage.l10nLabel(context)),
+      body: l.trackerClosedNoPayments,
+    );
+  }
+}
+
+/// Replaces "Record weekly payment" once this week already has money:
+/// recording now would pay next week, which hasn't started.
+class _WeekCollectedBar extends StatelessWidget {
+  final LoanModel loan;
+  const _WeekCollectedBar({required this.loan});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final next = loan.schedule.collectWeek!;
+    final week = next - 1;
+    final date = DateFormatter.dayMonth(loan.dueDateOf(next));
+    final row = loan.weeks.where((r) => r.week == week).firstOrNull;
+    // a partly paid week is finished from its own row (Collect)
+    final partial = row != null && row.isOwed;
+
+    return _StatusBar(
+      color: partial ? AppColors.warning : AppColors.success,
+      icon: partial ? Icons.schedule_rounded : Icons.check_circle_rounded,
+      title: partial
+          ? l.trackerWeekPartlyPaid(week)
+          : l.trackerWeekCollected(week),
+      body: partial
+          ? l.trackerCollectRestBelow(week, next, date)
+          : l.trackerNextWeekDue(next, date),
+    );
+  }
+}
+
+class _StatusBar extends StatelessWidget {
+  final Color color;
+  final IconData icon;
+  final String title;
+  final String body;
+  const _StatusBar({
+    required this.color,
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
     return Semantics(
       container: true,
       child: Container(
@@ -711,9 +769,7 @@ class _ClosedLoanBar extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    paidOff
-                        ? l.trackerClosedPaidOff
-                        : l.trackerClosedStatus(stage.l10nLabel(context)),
+                    title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: text.bodyLarge?.copyWith(
@@ -722,7 +778,7 @@ class _ClosedLoanBar extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    l.trackerClosedNoPayments,
+                    body,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: text.labelMedium?.copyWith(

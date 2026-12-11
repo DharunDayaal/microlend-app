@@ -83,4 +83,92 @@ void main() {
     expect(inSheet('Week 15 of 12'), findsOneWidget);
     expect(inSheet('Overdue — past the 12-week term'), findsOneWidget);
   });
+
+  group('this week already collected', () {
+    Future<void> pump(WidgetTester tester, LoanModel l) async {
+      final repo = FakeLoanRepository()..loans['l1'] = l;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            loanRepositoryProvider.overrideWithValue(repo),
+            borrowerLookupProvider.overrideWithValue(FakeBorrowerLookup()),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.darkTheme,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const LoanTrackerScreen(loanId: 'l1'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 2)); // calendar prefetch
+      expect(tester.takeException(), isNull);
+    }
+
+    RepaymentRow row(int w, double collected, RepaymentRowState state) =>
+        RepaymentRow(
+          week: w,
+          track: track(w),
+          target: 100,
+          collected: collected,
+          due: today.add(Duration(days: 3 - 7 * (10 - w))),
+          state: state,
+          isExtension: false,
+        );
+
+    // week 10 is due in 3 days and already has money, so the server's
+    // collect week is 11: a week that hasn't started
+    LoanModel paidThisWeek({double week10 = 100}) => loan(
+      'l1',
+      tracks: paidUpTo(10),
+      weeks: [
+        for (var w = 1; w <= 9; w++) row(w, 100, RepaymentRowState.paid),
+        row(
+          10,
+          week10,
+          week10 >= 100 ? RepaymentRowState.paid : RepaymentRowState.partial,
+        ),
+        row(11, 0, RepaymentRowState.scheduled),
+        row(12, 0, RepaymentRowState.upcoming),
+      ],
+      schedule: testSchedule(
+        collectWeek: 11,
+        collectDueDate: today.add(const Duration(days: 10)),
+      ),
+    );
+
+    testWidgets('no record button for next week; says when it is due', (
+      tester,
+    ) async {
+      await pump(tester, paidThisWeek());
+      expect(find.text('+ Record Weekly Payment'), findsNothing);
+      expect(find.text('Week 10 collected'), findsOneWidget);
+      expect(find.textContaining('Week 11 is due on'), findsOneWidget);
+    });
+
+    testWidgets('a partly paid week points to its own Collect', (tester) async {
+      await pump(tester, paidThisWeek(week10: 40));
+      expect(find.text('+ Record Weekly Payment'), findsNothing);
+      expect(find.text('Week 10 partly paid'), findsOneWidget);
+    });
+
+    testWidgets('once week 10 is over, week 11 can be recorded', (
+      tester,
+    ) async {
+      // week 10 fell due yesterday: week 11 is this week
+      await openRecordSheet(
+        tester,
+        loan(
+          'l1',
+          tracks: paidUpTo(10),
+          schedule: testSchedule(
+            collectWeek: 11,
+            collectDueDate: today.add(const Duration(days: 6)),
+          ),
+        ),
+      );
+      expect(inSheet('Week 11 of 12'), findsOneWidget);
+    });
+  });
 }

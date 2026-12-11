@@ -8080,6 +8080,30 @@ abstract class AppLocalizations {
   /// **'No more payments can be recorded on this loan.'**
   String get trackerClosedNoPayments;
 
+  /// No description provided for @trackerWeekCollected.
+  ///
+  /// In en, this message translates to:
+  /// **'Week {week} collected'**
+  String trackerWeekCollected(int week);
+
+  /// No description provided for @trackerWeekPartlyPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Week {week} partly paid'**
+  String trackerWeekPartlyPaid(int week);
+
+  /// No description provided for @trackerCollectRestBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect the rest on week {week} below. Week {next} is due on {date}.'**
+  String trackerCollectRestBelow(int week, int next, String date);
+
+  /// No description provided for @trackerNextWeekDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Week {next} is due on {date}. It can be recorded once this week is over.'**
+  String trackerNextWeekDue(int next, String date);
+
   /// No description provided for @expStorageDenied.
   ///
   /// In en, this message translates to:

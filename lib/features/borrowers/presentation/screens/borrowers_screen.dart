@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:micro_lending_app/core/utils/formatters/date_formatter.dart';
 import 'package:micro_lending_app/features/loans/presentation/formatting/payment_flags.dart';
 import 'package:micro_lending_app/l10n/l10n_ext.dart';
 import 'package:micro_lending_app/shared/helpers/snackbar_helper.dart';
@@ -505,7 +506,7 @@ class BorrowerTile extends StatelessWidget {
                       label: context.l10n.borrowersCollectPayment,
                       onPressed: () async {
                         // the same week the loan tracker uses
-                        final week = borrowerLoan.schedule.collectWeek;
+                        var week = borrowerLoan.schedule.collectWeek;
                         if (week == null) {
                           // as on the loan tracker: no week takes a payment
                           AppSnackbar.info(
@@ -513,6 +514,23 @@ class BorrowerTile extends StatelessWidget {
                             context.l10n.trackerOnlyOpenLoans,
                           );
                           return;
+                        }
+                        if (borrowerLoan.collectWeekIsAhead) {
+                          // this week already has money: finish it if it's
+                          // partly paid, never pay a week that hasn't begun
+                          final thisWeek = borrowerLoan.weeks
+                              .where((r) => r.week == week! - 1)
+                              .firstOrNull;
+                          if (thisWeek == null || !thisWeek.isOwed) {
+                            final l = context.l10n;
+                            AppSnackbar.info(
+                              context,
+                              '${l.trackerWeekCollected(week - 1)}. '
+                              '${l.trackerNextWeekDue(week, DateFormatter.dayMonth(borrowerLoan.dueDateOf(week)))}',
+                            );
+                            return;
+                          }
+                          week = thisWeek.week;
                         }
                         final payment = await PaymentSheet.showForWeek(
                           context,

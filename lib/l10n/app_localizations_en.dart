@@ -4660,6 +4660,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'No more payments can be recorded on this loan.';
 
   @override
+  String trackerWeekCollected(int week) {
+    return 'Week $week collected';
+  }
+
+  @override
+  String trackerWeekPartlyPaid(int week) {
+    return 'Week $week partly paid';
+  }
+
+  @override
+  String trackerCollectRestBelow(int week, int next, String date) {
+    return 'Collect the rest on week $week below. Week $next is due on $date.';
+  }
+
+  @override
+  String trackerNextWeekDue(int next, String date) {
+    return 'Week $next is due on $date. It can be recorded once this week is over.';
+  }
+
+  @override
   String get expStorageDenied =>
       'Allow storage access to save files to Lending Docs.';
 

@@ -68,6 +68,16 @@ class LoanModel {
     this.weeks = const [],
   });
 
+  /// The week "Record payment" would book hasn't started yet: the week
+  /// before it is still this week (due today or later) and already has
+  /// money. Recording now would pay a future week, so the app doesn't offer
+  /// it until that week begins.
+  bool get collectWeekIsAhead {
+    final week = schedule.collectWeek;
+    if (week == null || week <= 1) return false;
+    return !dueDateOf(week - 1).isBefore(schedule.today);
+  }
+
   /// The due date of [week], from the server's week rows. A week past the
   /// rows steps on from the server's collect week (weeks are 7 days apart).
   DateTime dueDateOf(int week) {
