@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:micro_lending_app/core/logging/app_logger.dart';
 import 'package:micro_lending_app/shared/helpers/route_guard.dart';
 import 'package:micro_lending_app/features/customers/data/customer_providers.dart';
 import 'package:micro_lending_app/features/loans/data/loan_providers.dart';
@@ -116,6 +117,9 @@ class _IssueLoanScreenState extends ConsumerState<IssueLoanScreen> {
       if (mounted) setState(() => _terms = _terms.withQuote(quote));
     } on ApiException {
       // keep the local preview; issuing checks the terms again
+    } catch (e) {
+      // an answer we can't read: also keep the local preview
+      AppLogger.warning('Loan quote failed', error: e);
     }
   }
 
