@@ -119,7 +119,10 @@ class LoanSnapshot {
 
   bool get hasBanner => stage != LoanStage.active && stage != LoanStage.unknown;
 
-  DateTime get maturityDate => loan.schedule.maturityDate ?? loan.issuedAt;
+  /// The last week's due date; without the server's date, worked out from
+  /// the weeks (not the issue date).
+  DateTime get maturityDate =>
+      loan.schedule.maturityDate ?? loan.dueDateOf(loan.totalWeeks);
 
   int get hiddenPastDue => math.max(0, pastDueRows.length - 3);
 

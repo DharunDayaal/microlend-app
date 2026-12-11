@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:micro_lending_app/features/loans/domain/entities/loan_schedule.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/repayment_row.dart';
 import 'package:micro_lending_app/features/loans/presentation/models/loan_snapshot.dart';
 
@@ -43,5 +44,15 @@ void main() {
   test('a server date ahead of the phone is kept', () {
     final ahead = DateTime(today.year, today.month, today.day + 1);
     expect(testSchedule(asOf: ahead).today, ahead);
+  });
+
+  test('without the server\'s maturity date, the last week\'s due date', () {
+    final l = loan(
+      'l1',
+      issuedAt: DateTime(2026, 12, 1),
+      schedule: LoanSchedule.missing(status: 'ACTIVE', outstandingAmount: 1),
+    );
+    // 12 weeks after 1 Dec, not the issue date
+    expect(LoanSnapshot.of(l).maturityDate, DateTime(2027, 2, 23));
   });
 }
