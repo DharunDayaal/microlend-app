@@ -114,7 +114,9 @@ class PaymentSheet extends ConsumerStatefulWidget {
       status = PaymentStatus.partial;
     } else if (weekNumber > loan.totalWeeks) {
       status = PaymentStatus.overdue;
-    } else if (row != null && row.isLateOn(loan.schedule.today)) {
+    } else if (row?.isLateOn(loan.schedule.today) ??
+        // no row for this week (an answer without weeks): its due date
+        loan.dueDateOf(weekNumber).isBefore(loan.schedule.today)) {
       status = PaymentStatus.unpaid;
     } else {
       status = PaymentStatus.newPayment;
