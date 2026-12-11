@@ -5,10 +5,19 @@ import 'package:package_info_plus/package_info_plus.dart';
 abstract final class AppVersion {
   static String current = '';
 
+  /// Never throws: the app must start even if the version can't be read.
+  /// [current] then stays empty and the header isn't sent.
   static Future<void> load() async {
-    final info = await PackageInfo.fromPlatform();
-    current = '${info.version}+${info.buildNumber}';
+    try {
+      final info = await PackageInfo.fromPlatform();
+      current = '${info.version}+${info.buildNumber}';
+    } catch (_) {
+      current = '';
+    }
   }
+
+  /// [current] was read and is a version.
+  static bool get isKnown => _parts(current) != null;
 
   /// "1.1.0+2" → [1, 1, 0]; null when it isn't a version.
   static List<int>? _parts(String version) {

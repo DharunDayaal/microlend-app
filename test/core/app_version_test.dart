@@ -125,6 +125,13 @@ void main() {
       expect(c.read(appUpdateProvider), isNull);
     });
 
+    test('an unreadable app version is not blocked on the phone', () {
+      AppVersion.current = '';
+      final c = ProviderContainer.test();
+      c.read(appUpdateProvider.notifier).checkMinimum(tooNew);
+      expect(c.read(appUpdateProvider), isNull);
+    });
+
     test("the server's 426 stays, whatever the settings say", () {
       AppVersion.current = '1.0.0+1';
       final c = ProviderContainer.test();

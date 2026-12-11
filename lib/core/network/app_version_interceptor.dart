@@ -13,7 +13,9 @@ class AppVersionInterceptor extends Interceptor {
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    options.headers['X-App-Version'] = AppVersion.current;
+    if (AppVersion.current.isNotEmpty) {
+      options.headers['X-App-Version'] = AppVersion.current;
+    }
     handler.next(options);
   }
 

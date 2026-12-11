@@ -27,6 +27,8 @@ class AppUpdateController extends Notifier<UpdateRequired?> {
   /// if it is older than the minimum, and lift a block the settings made
   /// once the minimum is lowered again (an admin's mistake undone).
   void checkMinimum(AppVersionSettings app) {
+    // unknown version: don't block on the phone; the server still checks
+    if (!AppVersion.isKnown) return;
     if (AppVersion.isOlderThan(AppVersion.current, app.minVersion)) {
       if (state != null && !_fromSettings) return; // the server's 426 wins
       _fromSettings = true;
