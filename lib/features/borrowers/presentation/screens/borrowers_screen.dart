@@ -506,7 +506,14 @@ class BorrowerTile extends StatelessWidget {
                       onPressed: () async {
                         // the same week the loan tracker uses
                         final week = borrowerLoan.schedule.collectWeek;
-                        if (week == null) return;
+                        if (week == null) {
+                          // as on the loan tracker: no week takes a payment
+                          AppSnackbar.info(
+                            context,
+                            context.l10n.trackerOnlyOpenLoans,
+                          );
+                          return;
+                        }
                         final payment = await PaymentSheet.showForWeek(
                           context,
                           customerId: borrowerLoan.customerId,
