@@ -1,4 +1,39 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Release builds need this to reach the API (debug/profile add it on
+         their own, which is why it was easy to miss). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- Lets the app hear when the phone's network drops or comes back (and
+         Android's speed estimate). A normal permission: granted at install,
+         no prompt, no Play declaration. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+
+    <!-- Share saves a copy to Download/Lending Docs. Android 10 and newer
+         use MediaStore, which needs no permission; only Android 9 and
+         older need this. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28"/>
+
+    <!-- open_filex adds these for opening photos, videos, audio and shared
+         storage. Exports are Excel, CSV or PDF kept in the app's private
+         folder, which needs none of them; removing them also avoids Google
+         Play's photo/video permission declaration. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove"/>
+
+    <!-- workmanager adds these for expedited and long-running foreground
+         work (with a notification). Payment sync is a normal background
+         task, so they're never used. WAKE_LOCK and RECEIVE_BOOT_COMPLETED
+         stay: WorkManager needs them to run tasks and keep them after a
+         reboot. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SHORT_SERVICE" tools:node="remove"/>
+
     <queries>
         <intent>
             <action android:name="android.intent.action.DIAL"/>
@@ -6,9 +41,14 @@
         </intent>
     </queries>
     <application
-        android:label="micro_lending_app"
+        android:label="Thavanai"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false">
+        <!-- allowBackup off: the payment queue and saved data are encrypted
+             with a key that never leaves this phone, so a cloud restore
+             couldn't open them, and borrower data shouldn't go to backups. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
