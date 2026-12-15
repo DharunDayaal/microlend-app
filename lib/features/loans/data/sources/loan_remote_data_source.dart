@@ -74,6 +74,9 @@ class LoanRemoteDataSource {
     },
   );
 
+  Future<dynamic> quote(Map<String, dynamic> payload) =>
+      _api.post(ApiEndpoints.quoteLoan, data: payload);
+
   Future<dynamic> issueLoan(Map<String, dynamic> payload) =>
       _api.post(ApiEndpoints.issueLoan, data: payload);
 

@@ -19,6 +19,7 @@ class AppSettings {
   final ScheduleSettings schedule;
   final OfflineSettings offline;
   final AuthSettings auth;
+  final AppVersionSettings app;
 
   const AppSettings({
     this.version = 0,
@@ -30,6 +31,7 @@ class AppSettings {
     this.schedule = const ScheduleSettings(),
     this.offline = const OfflineSettings(),
     this.auth = const AuthSettings(),
+    this.app = const AppVersionSettings(),
   });
 
   static const fallback = AppSettings();
@@ -49,6 +51,7 @@ class AppSettings {
     schedule: ScheduleSettings.fromJson(_map(j['schedule'])),
     offline: OfflineSettings.fromJson(_map(j['offline'])),
     auth: AuthSettings.fromJson(_map(j['auth'])),
+    app: AppVersionSettings.fromJson(_map(j['app'])),
   );
 
   Map<String, dynamic> toJson() => {
@@ -61,19 +64,22 @@ class AppSettings {
     'schedule': schedule.toJson(),
     'offline': offline.toJson(),
     'auth': auth.toJson(),
+    'app': app.toJson(),
   };
 
-  AppSettings copyWith({AuthSettings? auth}) => AppSettings(
-    version: version,
-    updatedAt: updatedAt,
-    updatedBy: updatedBy,
-    limits: limits,
-    loanDefaults: loanDefaults,
-    presets: presets,
-    schedule: schedule,
-    offline: offline,
-    auth: auth ?? this.auth,
-  );
+  AppSettings copyWith({AuthSettings? auth, AppVersionSettings? app}) =>
+      AppSettings(
+        version: version,
+        updatedAt: updatedAt,
+        updatedBy: updatedBy,
+        limits: limits,
+        loanDefaults: loanDefaults,
+        presets: presets,
+        schedule: schedule,
+        offline: offline,
+        auth: auth ?? this.auth,
+        app: app ?? this.app,
+      );
 }
 
 /// Starting loan terms for accounts registered after a change.
@@ -254,6 +260,37 @@ class AuthSettings {
     'password_require_symbol': passwordRequireSymbol,
     'approval_review_hours_min': approvalReviewHoursMin,
     'approval_review_hours_max': approvalReviewHoursMax,
+  };
+}
+
+/// The forced update. Also served without a token
+/// (GET /api/settings/public/auth). An empty [minVersion] blocks nothing.
+class AppVersionSettings {
+  final String minVersion;
+  final String latestVersion;
+  final String androidUrl;
+  final String iosUrl;
+
+  const AppVersionSettings({
+    this.minVersion = '',
+    this.latestVersion = '',
+    this.androidUrl = '',
+    this.iosUrl = '',
+  });
+
+  factory AppVersionSettings.fromJson(Map<String, dynamic> j) =>
+      AppVersionSettings(
+        minVersion: j['min_version']?.toString() ?? '',
+        latestVersion: j['latest_version']?.toString() ?? '',
+        androidUrl: j['android_url']?.toString() ?? '',
+        iosUrl: j['ios_url']?.toString() ?? '',
+      );
+
+  Map<String, dynamic> toJson() => {
+    'min_version': minVersion,
+    'latest_version': latestVersion,
+    'android_url': androidUrl,
+    'ios_url': iosUrl,
   };
 }
 

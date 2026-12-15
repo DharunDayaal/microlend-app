@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:micro_lending_app/core/app_version/app_version.dart';
 import 'package:micro_lending_app/core/network/api_endpoints.dart';
+import 'package:micro_lending_app/core/network/app_version_interceptor.dart';
 import 'package:micro_lending_app/core/storage/token_storage.dart';
 import 'package:micro_lending_app/core/network/api_exception.dart';
 import 'package:micro_lending_app/core/network/api_log_interceptor.dart';
@@ -28,10 +30,15 @@ class ApiClient {
 
     _dio = Dio(options);
 
+    final versionInterceptor = AppVersionInterceptor(
+      onUpdateRequired: (update) => onUpdateRequired?.call(update),
+    );
+
     final refreshDio = Dio(options.copyWith())
-      ..interceptors.add(ApiLogInterceptor());
+      ..interceptors.addAll([versionInterceptor, ApiLogInterceptor()]);
 
     _dio.interceptors.addAll([
+      versionInterceptor,
       ApiLogInterceptor(),
       AuthInterceptor(
         dio: _dio,
@@ -65,6 +72,10 @@ class ApiClient {
   /// Set once in main(): the server answered ACCOUNT_DEACTIVATED. The tokens
   /// are already cleared; show the deactivated screen.
   void Function()? onAccountDeactivated;
+
+  /// Set once in main(): this app version is too old (426); show the update
+  /// screen.
+  void Function(UpdateRequired update)? onUpdateRequired;
 
   Options _opts(bool auth, [Map<String, String>? headers]) =>
       Options(extra: {kSkipAuth: !auth}, headers: headers);
@@ -142,12 +153,16 @@ class ApiClient {
     }
   }
 
+  /// Bumped when the shape of saved answers changes, so answers saved by an
+  /// older app version are never read (v2: loans carry `schedule`).
+  static const String _cacheVersion = 'v2';
+
   /// Path plus sorted query, so the same request always has the same key.
   @visibleForTesting
   static String cacheKey(String path, Map<String, dynamic>? query) {
-    if (query == null || query.isEmpty) return path;
+    if (query == null || query.isEmpty) return '$_cacheVersion:$path';
     final keys = query.keys.toList()..sort();
-    return '$path?${keys.map((k) => '$k=${query[k]}').join('&')}';
+    return '$_cacheVersion:$path?${keys.map((k) => '$k=${query[k]}').join('&')}';
   }
 
   Future<dynamic> post(

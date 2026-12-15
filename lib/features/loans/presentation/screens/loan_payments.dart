@@ -20,7 +20,6 @@ import 'package:micro_lending_app/shared/design_system/constants/colors.dart';
 import 'package:micro_lending_app/shared/design_system/constants/sizes.dart';
 import 'package:micro_lending_app/core/utils/formatters/currency_formatter.dart';
 import 'package:micro_lending_app/core/utils/formatters/date_formatter.dart';
-import 'package:micro_lending_app/core/utils/formatters/number_formatter.dart';
 import 'package:micro_lending_app/core/utils/formatters/text_formatter.dart';
 
 /// A loan's payment history: a summary card, then every payment as a
@@ -421,18 +420,15 @@ class _SummaryCard extends StatelessWidget {
     final l = context.l10n;
     const muted = AppColors.darkOnSurfaceMuted;
 
+    final schedule = loan.schedule;
     final collected = loan.totalCollected;
     final payable = loan.totalPayableAmount;
-    final progress = NumberFormatter.progress(collected, payable);
-    final percent = (payable > 0 && collected >= payable)
-        ? 100
-        : (progress * 100).floor();
-    final weeksPaid = loan.tracks
-        .where((t) => t.status.toUpperCase() == 'PAID')
-        .length;
+    final percent = schedule.completedPercent;
+    final progress = percent / 100;
+    final weeksPaid = schedule.paidWeeks;
 
-    final status = loan.status.toUpperCase();
-    final overdue = loan.isOverdueNow;
+    final status = schedule.stage.toUpperCase();
+    final overdue = schedule.isLate;
     final (statusLabel, statusColor) = overdue
         ? (l.statusOverdue, AppColors.progressDanger)
         : status == 'ACTIVE'

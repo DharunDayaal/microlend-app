@@ -43,11 +43,19 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
       ref.read(customerDetailProvider(widget.customerId));
 
   CustomerDetails? get _customerDetails => _s.details;
-  List<LoanItem> get _customerLoans => _s.loans;
   LoanModel? get _activeOrOverdueLoanDetails => _s.openLoan;
   List<ReferralItem> get _customerReferrals => _s.referrals;
   bool get _isLoading => _s.isLoading;
   bool get _hasOpenLoan => _s.hasOpenLoan;
+
+  /// Every loan the customer has had, open or closed (server count).
+  int get _totalLoans => _customerDetails?.creditHistory.totalLoans ?? 0;
+
+  /// With an open loan, the cycle it belongs to; otherwise the cycle the
+  /// next loan would start.
+  String _cycleLabel(BuildContext context) => _hasOpenLoan
+      ? context.l10n.profileCycleN(_totalLoans)
+      : context.l10n.custCycleEligible('${_totalLoans + 1}');
 
   @override
   void initState() {
@@ -63,35 +71,6 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
           if (mounted) AppSnackbar.error(context, message);
         },
       );
-
-  /// Finished loans, newest first. Cycle numbers count from the first loan ever.
-  List<CycleSummary> get _completedCycles {
-    final all = [..._customerLoans]
-      ..sort((a, b) => a.issuedAt.compareTo(b.issuedAt)); // field assumed
-
-    final cycles = <CycleSummary>[];
-    for (var i = 0; i < all.length; i++) {
-      final l = all[i];
-      final s = l.status.toUpperCase();
-      if (s == 'ACTIVE' || s == 'OVERDUE') continue;
-
-      cycles.add(
-        CycleSummary(
-          cycleNo: i + 1,
-          loanId: l.id,
-          amount: l.nominalAmount.toDouble(), // field assumed
-          closedAt: l.closedAt, // field assumed
-          outcome: switch (s) {
-            'PAID_OFF' =>
-              CycleOutcome.paid, // needs a backend flag to be "delayed"
-            'DEFAULTED' => CycleOutcome.defaulted,
-            _ => CycleOutcome.closed,
-          },
-        ),
-      );
-    }
-    return cycles.reversed.toList();
-  }
 
   Future<void> _issueLoan() async {
     final issued = await context.push(AppRoutes.issueLoan(widget.customerId));
@@ -264,14 +243,7 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                                                 ),
                                                 Flexible(
                                                   child: Text(
-                                                    context.l10n
-                                                        .custCycleEligible(
-                                                          _customerDetails
-                                                                  ?.creditHistory
-                                                                  .totalLoans
-                                                                  .toString() ??
-                                                              '0',
-                                                        ),
+                                                    _cycleLabel(context),
                                                     maxLines: 1,
                                                     overflow:
                                                         TextOverflow.ellipsis,
@@ -455,12 +427,14 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                       if (loan != null) ...[
                         ActiveFacilityCard(
                           loan: loan,
-                          preferredDay: _customerDetails?.preferredPaymentDay,
                           onLoanChanged: _loadDatas,
                         ),
                         AppGap.h24,
                       ],
-                      CreditHistoryCard(cycles: _completedCycles),
+                      CreditHistoryCard(
+                        cycles:
+                            _customerDetails?.creditHistory.cycles ?? const [],
+                      ),
                       SocialNetworkCard(
                         customerDetails: _customerDetails,
                         referrals: _customerReferrals,
@@ -481,7 +455,7 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
       ),
       bottomNavigationBar: IssueLoanBar(
         customerName: _customerDetails?.customerName ?? '',
-        cycleNo: _customerLoans.length + 1,
+        cycleNo: _totalLoans + 1,
         canIssue: !_isLoading && _customerDetails != null && !_hasOpenLoan,
         blockedMessage: _hasOpenLoan ? context.l10n.custCloseActiveFirst : null,
         onPressed: _issueLoan,

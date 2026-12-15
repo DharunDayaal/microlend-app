@@ -5,6 +5,7 @@ import 'package:micro_lending_app/features/loans/data/dtos/loan_dto.dart';
 import 'package:micro_lending_app/features/loans/data/sources/loan_remote_data_source.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/collections_due.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/loan.dart';
+import 'package:micro_lending_app/features/loans/domain/entities/loan_quote.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/loan_terms.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/manual_loan_status.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/payment_result.dart';
@@ -131,6 +132,12 @@ class LoanRepositoryImpl implements LoanRepository {
       );
     }
     return loan;
+  }
+
+  @override
+  Future<LoanQuote> quote(LoanTerms terms) async {
+    final res = await _remote.quote(LoanTermsDto.quotePayload(terms));
+    return LoanQuoteDto.fromJson(ResponseParser.object(res, 'quote'));
   }
 
   @override

@@ -8,6 +8,7 @@ import 'package:micro_lending_app/features/settings/data/settings_repository_imp
 import 'package:micro_lending_app/features/settings/data/settings_storage.dart';
 import 'package:micro_lending_app/features/settings/domain/app_settings.dart';
 import 'package:micro_lending_app/features/settings/domain/settings_repository.dart';
+import 'package:micro_lending_app/features/app_update/presentation/app_update_controller.dart';
 import 'package:micro_lending_app/shared/session/session_controller.dart';
 
 final settingsRemoteDataSourceProvider = Provider<SettingsRemoteDataSource>(
@@ -38,6 +39,8 @@ class AppSettingsController extends Notifier<AppSettings> {
   void _set(AppSettings s, {bool persist = true}) {
     AppSettings.current = s; // for loan maths and checks outside widgets
     state = s;
+    // a newer minimum version than this app: show the update screen
+    ref.read(appUpdateProvider.notifier).checkMinimum(s.app);
     if (persist) {
       unawaited(
         ref
@@ -65,10 +68,10 @@ class AppSettingsController extends Notifier<AppSettings> {
     _set(s);
   }
 
-  /// The auth group from the public route, before sign-in.
-  void applyPublicAuth(int version, AuthSettings auth) {
+  /// The auth and app groups from the public route, before sign-in.
+  void applyPublicAuth(int version, AuthSettings auth, AppVersionSettings app) {
     if (version < state.version) return;
-    _set(state.copyWith(auth: auth));
+    _set(state.copyWith(auth: auth, app: app));
   }
 
   /// Fetches the latest. Offline or failing: keeps what we have.
@@ -78,8 +81,8 @@ class AppSettingsController extends Notifier<AppSettings> {
       if (ref.read(sessionProvider).isLoggedIn) {
         apply(await repo.fetch());
       } else {
-        final (version, auth) = await repo.fetchPublicAuth();
-        applyPublicAuth(version, auth);
+        final (version, auth, app) = await repo.fetchPublicAuth();
+        applyPublicAuth(version, auth, app);
       }
     } catch (e) {
       AppLogger.info('Settings not refreshed: $e', tag: 'Settings');

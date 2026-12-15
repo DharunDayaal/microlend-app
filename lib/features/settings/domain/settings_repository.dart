@@ -6,7 +6,7 @@ abstract interface class SettingsRepository {
 
   /// GET /api/settings/public/auth (no token): the auth group and the
   /// settings version it belongs to.
-  Future<(int, AuthSettings)> fetchPublicAuth();
+  Future<(int, AuthSettings, AppVersionSettings)> fetchPublicAuth();
 
   /// PATCH /api/settings/update (SUPER_ADMIN). [changes] holds only the
   /// groups and keys that changed. [ifMatch] = the version being edited.

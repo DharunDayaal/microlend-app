@@ -13,31 +13,24 @@ import 'package:micro_lending_app/shared/design_system/constants/colors.dart';
 import 'package:micro_lending_app/shared/design_system/constants/sizes.dart';
 import 'package:micro_lending_app/core/utils/formatters/currency_formatter.dart';
 import 'package:micro_lending_app/core/utils/formatters/date_formatter.dart';
-import 'package:micro_lending_app/core/utils/formatters/number_formatter.dart';
 import 'package:micro_lending_app/core/utils/formatters/text_formatter.dart';
-import 'package:micro_lending_app/features/loans/domain/loan_helper.dart';
 
 /// Shown for a loan whose status is ACTIVE or OVERDUE.
 class ActiveFacilityCard extends StatelessWidget {
   final LoanModel loan;
-  final String? preferredDay; // the customer's preferred payment day
 
   /// Called when a screen opened from here changed the loan (a payment).
   final VoidCallback? onLoanChanged;
 
-  const ActiveFacilityCard({
-    super.key,
-    required this.loan,
-    this.preferredDay,
-    this.onLoanChanged,
-  });
+  const ActiveFacilityCard({super.key, required this.loan, this.onLoanChanged});
 
   Future<void> _open(BuildContext context, String route) async {
     final changed = await context.push<bool>(route);
     if (changed == true) onLoanChanged?.call();
   }
 
-  bool get _overdue => loan.isOverdueNow;
+  /// The server's stage: OVERDUE as soon as a week is late.
+  bool get _overdue => loan.schedule.isLate;
 
   String _nextLabel(BuildContext context, DateTime? date) {
     final l = context.l10n;
@@ -49,12 +42,12 @@ class ActiveFacilityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final nextTrack = LoanHelper.nextDueTrack(loan);
-    final nextPay = LoanHelper.nextPaymentDate(loan, preferredDay);
-    final progress = NumberFormatter.progress(
-      loan.totalCollected,
-      loan.totalPayableAmount,
-    );
+    final schedule = loan.schedule;
+    final nextRow = loan.weeks
+        .where((r) => r.week == schedule.nextDueWeek)
+        .firstOrNull;
+    final nextPay = schedule.nextPaymentDate;
+    final progress = schedule.completedPercent / 100;
 
     return AppSectionCard(
       icon: Icons.account_balance_wallet_outlined,
@@ -125,8 +118,7 @@ class ActiveFacilityCard extends StatelessWidget {
                         const SizedBox(height: AppSizes.xs),
                         Text(
                           CurrencyFormatter.format(
-                            nextTrack?.remainingBalance ??
-                                loan.weeklyPayableAmount,
+                            nextRow?.remaining ?? loan.weeklyPayableAmount,
                           ),
                           style: text.headlineMedium?.copyWith(
                             color: AppColors.warning,
@@ -153,7 +145,7 @@ class ActiveFacilityCard extends StatelessWidget {
             children: [
               Flexible(
                 child: Text(
-                  context.l10n.facilityRepaidPercent((progress * 100).round()),
+                  context.l10n.facilityRepaidPercent(schedule.completedPercent),
                   style: text.labelLarge,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

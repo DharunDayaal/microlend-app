@@ -9,26 +9,10 @@ import 'package:micro_lending_app/shared/design_system/constants/sizes.dart';
 import 'package:micro_lending_app/core/utils/formatters/currency_formatter.dart';
 import 'package:micro_lending_app/core/utils/formatters/date_formatter.dart';
 import 'package:micro_lending_app/core/utils/formatters/text_formatter.dart';
+import 'package:micro_lending_app/features/customers/domain/entities/customer.dart';
 
-enum CycleOutcome { paid, delayed, defaulted, closed }
-
-class CycleSummary {
-  final int cycleNo;
-  final String loanId;
-  final double amount;
-  final DateTime? closedAt;
-  final CycleOutcome outcome;
-
-  const CycleSummary({
-    required this.cycleNo,
-    required this.loanId,
-    required this.amount,
-    required this.closedAt,
-    required this.outcome,
-  });
-}
-
-/// Past loans (anything that isn't ACTIVE or OVERDUE). [cycles] is newest first.
+/// Past loans (anything that isn't ACTIVE or OVERDUE), from the server's
+/// credit history. [cycles] is newest first.
 class CreditHistoryCard extends StatelessWidget {
   final List<CycleSummary> cycles;
   const CreditHistoryCard({super.key, required this.cycles});

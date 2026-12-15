@@ -311,7 +311,10 @@ class PaymentOutbox extends Notifier<PaymentOutboxState> {
 
   static bool _retryable(ApiException e) {
     final code = e.statusCode;
-    return code == null || code >= 500 || const {401, 408, 429}.contains(code);
+    // 426: the app must be updated first; the payment syncs after the update
+    return code == null ||
+        code >= 500 ||
+        const {401, 408, 426, 429}.contains(code);
   }
 
   Future<void> _drain() async {

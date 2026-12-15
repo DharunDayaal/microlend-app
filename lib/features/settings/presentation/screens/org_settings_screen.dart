@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:micro_lending_app/core/app_version/app_version.dart';
 import 'package:micro_lending_app/core/network/api_exception.dart';
 import 'package:micro_lending_app/core/utils/formatters/date_formatter.dart';
 import 'package:micro_lending_app/features/profile/presentation/widgets/profile_widgets.dart';
@@ -17,7 +18,7 @@ import 'package:micro_lending_app/shared/widgets/app_button.dart';
 import 'package:micro_lending_app/shared/widgets/app_icon_button.dart';
 import 'package:micro_lending_app/shared/widgets/state_views.dart';
 
-enum _Kind { decimal, integer, list, toggle }
+enum _Kind { decimal, integer, list, toggle, version, link }
 
 class _Field {
   final String group;
@@ -224,6 +225,30 @@ final _sections = <_Section>[
       ),
     ],
   ),
+  _Section(
+    Icons.system_update_rounded,
+    AppColors.progressWarning,
+    (l) => l.setSecApp,
+    (l) => l.setSecAppHelp,
+    [
+      _Field(
+        'app',
+        'min_version',
+        _Kind.version,
+        (l) => l.setAppMinVersion,
+        (l) => l.setAppMinVersionHelp,
+      ),
+      _Field(
+        'app',
+        'latest_version',
+        _Kind.version,
+        (l) => l.setAppLatestVersion,
+        (l) => l.setAppLatestVersionHelp,
+      ),
+      _Field('app', 'android_url', _Kind.link, (l) => l.setAppAndroidUrl),
+      _Field('app', 'ios_url', _Kind.link, (l) => l.setAppIosUrl),
+    ],
+  ),
 ];
 
 /// SUPER_ADMIN: edits the organization settings. Saves only what changed,
@@ -303,6 +328,8 @@ class _OrgSettingsScreenState extends ConsumerState<OrgSettingsScreen> {
               .join(', ');
         case _Kind.decimal || _Kind.integer:
           _text[f.path]!.text = _fmt(v as num);
+        case _Kind.version || _Kind.link:
+          _text[f.path]!.text = v?.toString() ?? '';
       }
     }
     _serverErrors = {};
@@ -331,10 +358,14 @@ class _OrgSettingsScreenState extends ConsumerState<OrgSettingsScreen> {
           out.add(n);
         }
         return out..sort();
+      case _Kind.version || _Kind.link:
+        return raw; // empty is allowed: "not set"
       case _Kind.toggle:
         return null; // handled above
     }
   }
+
+  String _textOf(String path) => _text[path]!.text.trim();
 
   static bool _same(dynamic a, dynamic b) {
     if (a is List && b is List) {
@@ -378,9 +409,50 @@ class _OrgSettingsScreenState extends ConsumerState<OrgSettingsScreen> {
         if (v == null || v.isEmpty || v.length > 6) return l.setListFormat;
         if (v.toSet().length != v.length) return l.setListDuplicate;
         return null;
+      case _Kind.version:
+        if (raw.isEmpty) return null;
+        if (!_isVersion(raw)) return l.setVersionFormat;
+        if (f.key == 'min_version' &&
+            AppVersion.isOlderThan(AppVersion.current, raw)) {
+          // saving it would block this phone too, with no way back in
+          return l.setMinAboveOwn(AppVersion.current.split('+').first);
+        }
+        final min = _textOf('app.min_version');
+        if (f.key == 'latest_version' &&
+            _isVersion(min) &&
+            AppVersion.isOlderThan(raw, min)) {
+          return l.setLatestBelowMin;
+        }
+        return null;
+      case _Kind.link:
+        return raw.isEmpty || raw.startsWith('https://')
+            ? null
+            : l.setHttpsLink;
       case _Kind.toggle:
         return null;
     }
+  }
+
+  static bool _isVersion(String v) => RegExp(r'^\d+\.\d+\.\d+$').hasMatch(v);
+
+  /// Raising the minimum blocks every older app until it updates, so the
+  /// admin confirms it (and hears about missing store links first).
+  Future<bool> _confirmMinimum(Map<String, dynamic> changes) async {
+    final min = (changes['app'] as Map<String, dynamic>?)?['min_version'];
+    if (min is! String || min.isEmpty) return true;
+    final l = context.l10n;
+    final missingLink =
+        _textOf('app.android_url').isEmpty || _textOf('app.ios_url').isEmpty;
+    return DialogHelper.confirm(
+      context,
+      title: l.setMinConfirmTitle,
+      message: [
+        l.setMinConfirmBody(min),
+        if (missingLink) l.setMinConfirmNoLink,
+      ].join('\n\n'),
+      confirmText: l.setSave,
+      cancelText: l.empKeepEditing,
+    );
   }
 
   // ---------- save ----------
@@ -391,6 +463,7 @@ class _OrgSettingsScreenState extends ConsumerState<OrgSettingsScreen> {
     if (!(_form.currentState?.validate() ?? false)) return;
     final changes = _changes();
     if (changes.isEmpty) return;
+    if (!await _confirmMinimum(changes) || !mounted) return;
 
     final l = context.l10n;
     setState(() => _saving = true);
@@ -549,6 +622,13 @@ class _OrgSettingsScreenState extends ConsumerState<OrgSettingsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(s.help(l), style: muted),
+                  if (s.fields.first.group == 'app') ...[
+                    const SizedBox(height: AppSizes.xs),
+                    Text(
+                      l.setThisPhoneVersion(AppVersion.current),
+                      style: muted,
+                    ),
+                  ],
                   const SizedBox(height: AppSizes.md),
                   for (final f in s.fields) _fieldWidget(f, l),
                 ],
@@ -585,9 +665,12 @@ class _OrgSettingsScreenState extends ConsumerState<OrgSettingsScreen> {
         enabled: !_saving,
         keyboardType: switch (f.kind) {
           _Kind.integer => TextInputType.number,
-          _Kind.decimal => const TextInputType.numberWithOptions(decimal: true),
+          _Kind.decimal ||
+          _Kind.version => const TextInputType.numberWithOptions(decimal: true),
+          _Kind.link => TextInputType.url,
           _ => TextInputType.text, // lists need commas
         },
+        autocorrect: f.kind != _Kind.link,
         validator: (_) => _validate(f, l),
         autovalidateMode: AutovalidateMode.onUserInteraction,
         onChanged: (_) {

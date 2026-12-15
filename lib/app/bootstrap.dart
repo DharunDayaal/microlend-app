@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:micro_lending_app/app/app.dart';
 import 'package:micro_lending_app/app/app_overrides.dart';
 import 'package:micro_lending_app/app/background_tasks.dart';
+import 'package:micro_lending_app/core/app_version/app_version.dart';
 import 'package:micro_lending_app/core/device/device_utils.dart';
+import 'package:micro_lending_app/features/app_update/presentation/app_update_controller.dart';
 import 'package:micro_lending_app/core/logging/app_logger.dart';
 import 'package:micro_lending_app/core/connectivity/connection_monitor.dart';
 import 'package:micro_lending_app/core/network/api_client.dart';
@@ -100,6 +102,7 @@ void _startOffline(ProviderContainer container) {
 Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
   DeviceUtils.lockPortrait();
+  await AppVersion.load(); // sent with every request as X-App-Version
 
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
@@ -143,6 +146,9 @@ Future<void> bootstrap() async {
   // opens the login screen.
   ApiClient.instance.onSessionExpired = session.signedOut;
   ApiClient.instance.onAccountDeactivated = session.deactivated;
+  ApiClient.instance.onUpdateRequired = container
+      .read(appUpdateProvider.notifier)
+      .required;
 
   _startOffline(container);
 

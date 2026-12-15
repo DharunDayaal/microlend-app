@@ -5,6 +5,7 @@ import 'package:micro_lending_app/features/customers/domain/entities/customer.da
 import 'package:micro_lending_app/features/loans/domain/borrower_lookup.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/collections_due.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/loan.dart';
+import 'package:micro_lending_app/features/loans/domain/entities/loan_quote.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/loan_terms.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/manual_loan_status.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/payment_result.dart';
@@ -18,6 +19,8 @@ LoanModel loan(
   List<LoanTrackModel> tracks = const [],
   DateTime? issuedAt,
   bool isOverdue = false,
+  LoanSchedule? schedule,
+  List<RepaymentRow> weeks = const [],
 }) => LoanModel(
   id: id,
   customerId: customerId,
@@ -40,7 +43,52 @@ LoanModel loan(
   outstandingAmount: outstanding,
   preferredPaymentDay: 'MONDAY',
   isOverdue: isOverdue,
+  schedule:
+      schedule ??
+      testSchedule(
+        status: status,
+        outstanding: outstanding,
+        isOverdue: isOverdue,
+      ),
+  weeks: weeks,
 );
+
+/// A schedule as the server would send it; override what a test needs.
+LoanSchedule testSchedule({
+  String status = 'ACTIVE',
+  double outstanding = 1000,
+  bool isOverdue = false,
+  int? collectWeek = 1,
+  DateTime? collectDueDate,
+  DateTime? asOf,
+}) {
+  final today = asOf ?? DateTime.now();
+  final open = status == 'ACTIVE' || status == 'OVERDUE';
+  return LoanSchedule(
+    asOf: DateTime(today.year, today.month, today.day),
+    stage: isOverdue && status == 'ACTIVE' ? 'OVERDUE' : status,
+    isOverdue: isOverdue,
+    currentWeek: 1,
+    maturityDate: DateTime(today.year, today.month, today.day + 84),
+    collectWeek: open ? collectWeek : null,
+    collectDueDate: open
+        ? (collectDueDate ?? DateTime(today.year, today.month, today.day + 7))
+        : null,
+    nextDueWeek: open && outstanding > 0 ? 1 : null,
+    nextDueDate: open && outstanding > 0
+        ? DateTime(today.year, today.month, today.day + 7)
+        : null,
+    nextPaymentDate: null,
+    daysLate: 0,
+    overdueAmount: 0,
+    overdueWeeks: 0,
+    paidWeeks: 0,
+    partialWeeks: 0,
+    outstandingAmount: outstanding,
+    completedPercent: ((1200 - outstanding) / 1200 * 100).round().clamp(0, 100),
+    overduePercent: 0,
+  );
+}
 
 LoanTrackModel track(int week, {String status = 'PAID'}) => LoanTrackModel(
   id: 't$week',
@@ -149,6 +197,9 @@ class FakeLoanRepository implements LoanRepository {
     required String idempotencyKey,
     required DateTime collectedAt,
   }) => throw UnimplementedError();
+
+  @override
+  Future<LoanQuote> quote(LoanTerms terms) => throw UnimplementedError();
 
   @override
   Future<LoanModel> issueLoan({

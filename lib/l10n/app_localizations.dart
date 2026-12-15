@@ -410,6 +410,18 @@ abstract class AppLocalizations {
   /// **'Not collected'**
   String get trackNotCollected;
 
+  /// No description provided for @statusCovered.
+  ///
+  /// In en, this message translates to:
+  /// **'COVERED'**
+  String get statusCovered;
+
+  /// No description provided for @trackCoveredEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered by earlier payments'**
+  String get trackCoveredEarlier;
+
   /// No description provided for @trackPending.
   ///
   /// In en, this message translates to:
@@ -3231,6 +3243,12 @@ abstract class AppLocalizations {
   /// **'Loan completed'**
   String get trackerLoanCompleted;
 
+  /// No description provided for @trackerFullyRepaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Fully repaid'**
+  String get trackerFullyRepaid;
+
   /// No description provided for @trackerWeekShortDate.
   ///
   /// In en, this message translates to:
@@ -3242,6 +3260,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'W{week} • {days}d late'**
   String trackerDaysLate(int week, int days);
+
+  /// Overdue card footer: how many weeks are late and how late the oldest is.
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks}w • {days}d late'**
+  String trackerOverdueWeeksLate(int weeks, int days);
 
   /// No description provided for @trackerDueToday.
   ///
@@ -8056,6 +8080,30 @@ abstract class AppLocalizations {
   /// **'No more payments can be recorded on this loan.'**
   String get trackerClosedNoPayments;
 
+  /// No description provided for @trackerWeekCollected.
+  ///
+  /// In en, this message translates to:
+  /// **'Week {week} collected'**
+  String trackerWeekCollected(int week);
+
+  /// No description provided for @trackerWeekPartlyPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Week {week} partly paid'**
+  String trackerWeekPartlyPaid(int week);
+
+  /// No description provided for @trackerCollectRestBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect the rest on week {week} below. Week {next} is due on {date}.'**
+  String trackerCollectRestBelow(int week, int next, String date);
+
+  /// No description provided for @trackerNextWeekDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Week {next} is due on {date}. It can be recorded once this week is over.'**
+  String trackerNextWeekDue(int next, String date);
+
   /// No description provided for @expStorageDenied.
   ///
   /// In en, this message translates to:
@@ -8739,6 +8787,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to sign in'**
   String get deactBackToSignIn;
+
+  /// No description provided for @updateHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Update required'**
+  String get updateHeading;
+
+  /// No description provided for @updateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of the app is no longer supported. Update to keep collecting payments. Payments saved on this phone are kept and sync after the update.'**
+  String get updateBody;
+
+  /// No description provided for @updateYourVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Your version'**
+  String get updateYourVersion;
+
+  /// No description provided for @updateRequiredVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Required version'**
+  String get updateRequiredVersion;
+
+  /// No description provided for @updateButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Update now'**
+  String get updateButton;
+
+  /// No description provided for @updateStoreUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the store. Please update the app from the store.'**
+  String get updateStoreUnavailable;
+
+  /// No description provided for @updateAskAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your admin for the latest version of the app.'**
+  String get updateAskAdmin;
+
+  /// No description provided for @setSecApp.
+  ///
+  /// In en, this message translates to:
+  /// **'App version'**
+  String get setSecApp;
+
+  /// No description provided for @setSecAppHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps older than the minimum version are blocked and asked to update. Leave the minimum empty to allow every version.'**
+  String get setSecAppHelp;
+
+  /// No description provided for @setAppMinVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum version'**
+  String get setAppMinVersion;
+
+  /// No description provided for @setAppMinVersionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For example 1.1.0. Raise it only after the new version is in the stores.'**
+  String get setAppMinVersionHelp;
+
+  /// No description provided for @setAppLatestVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest version'**
+  String get setAppLatestVersion;
+
+  /// No description provided for @setAppLatestVersionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The newest version in the stores. Must be at least the minimum.'**
+  String get setAppLatestVersionHelp;
+
+  /// No description provided for @setAppAndroidUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Play Store link'**
+  String get setAppAndroidUrl;
+
+  /// No description provided for @setAppIosUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'App Store link'**
+  String get setAppIosUrl;
+
+  /// No description provided for @setVersionFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the form 1.2.3, or leave it empty.'**
+  String get setVersionFormat;
+
+  /// No description provided for @setHttpsLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Must start with https://, or leave it empty.'**
+  String get setHttpsLink;
+
+  /// No description provided for @setLatestBelowMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Must be at least the minimum version.'**
+  String get setLatestBelowMin;
+
+  /// No description provided for @setMinAboveOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone has {version}. Update it first, or this setting would block you too.'**
+  String setMinAboveOwn(String version);
+
+  /// No description provided for @setThisPhoneVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone: {version}'**
+  String setThisPhoneVersion(String version);
+
+  /// No description provided for @setMinConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Require a new version?'**
+  String get setMinConfirmTitle;
+
+  /// No description provided for @setMinConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every app older than {version} will be blocked until it is updated, including offline collectors when they next connect.'**
+  String setMinConfirmBody(String version);
+
+  /// No description provided for @setMinConfirmNoLink.
+  ///
+  /// In en, this message translates to:
+  /// **'A store link is empty: those users will only see \"Ask your admin\".'**
+  String get setMinConfirmNoLink;
 }
 
 class _AppLocalizationsDelegate

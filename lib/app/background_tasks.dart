@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui';
 
+import 'package:micro_lending_app/core/app_version/app_version.dart';
 import 'package:micro_lending_app/core/logging/app_logger.dart';
 import 'package:micro_lending_app/core/network/api_client.dart';
 import 'package:micro_lending_app/core/storage/data_cipher.dart';
@@ -19,6 +20,7 @@ void backgroundDispatcher() {
   Workmanager().executeTask((task, _) async {
     DartPluginRegistrant.ensureInitialized();
     if (task != kPaymentSyncTask) return true;
+    await AppVersion.load(); // sent with every request
     final cipher = DataCipher(const SecureDataKeyStore());
     try {
       return await runBackgroundPaymentSync(

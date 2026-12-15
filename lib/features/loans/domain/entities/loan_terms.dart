@@ -1,6 +1,7 @@
 import 'package:micro_lending_app/features/settings/domain/app_settings.dart';
 import 'package:micro_lending_app/shared/session/models/user_role.dart';
 import 'package:micro_lending_app/core/utils/formatters/currency_formatter.dart';
+import 'package:micro_lending_app/features/loans/domain/entities/loan_quote.dart';
 import 'package:micro_lending_app/features/loans/domain/loan_helper.dart';
 
 class LoanTerms {
@@ -24,13 +25,37 @@ class LoanTerms {
   /// these, and the server checks them again.
   final ProfileLimits limits;
 
+  /// The server's numbers for these terms, once they arrive.
+  final LoanQuote? quote;
+
   const LoanTerms({
     required this.principal,
     required this.months,
     required this.feePercent,
     required this.interestPercent,
     this.limits = ProfileLimits.fallback,
+    this.quote,
   });
+
+  /// These terms with the server's [quote], if it is for these terms.
+  LoanTerms withQuote(LoanQuote? quote) {
+    final matches =
+        quote != null &&
+        quote.isFor(
+          principal: principal,
+          months: months,
+          feePercent: feePercent,
+          interestPercent: interestPercent,
+        );
+    return LoanTerms(
+      principal: principal,
+      months: months,
+      feePercent: feePercent,
+      interestPercent: interestPercent,
+      limits: limits,
+      quote: matches ? quote : null,
+    );
+  }
 
   /// The logged-in user's saved defaults, inside the current limits.
   factory LoanTerms.fromDefaults(
@@ -51,22 +76,34 @@ class LoanTerms {
     );
   }
 
-  // ----- derived: all of it comes from LoanHelper, so the formula lives once -----
+  // ----- the numbers: the server's quote, or the same maths locally while
+  // the quote is on its way (the two always agree) -----
 
-  int get totalWeeks => LoanHelper.totalWeeksFromMonths(months);
+  int get totalWeeks =>
+      quote?.totalWeeks ?? LoanHelper.totalWeeksFromMonths(months);
 
-  LoanBreakdown get breakdown => LoanHelper.breakdown(
+  LoanBreakdown get _preview => LoanHelper.breakdown(
     principal: principal,
     feePercent: feePercent,
     interestPercent: interestPercent,
     totalWeeks: totalWeeks,
   );
 
-  double get upfrontFee => breakdown.upfrontFee;
-  double get netDisbursed => breakdown.disbursedAmount;
-  double get interest => breakdown.totalInterest;
-  double get totalPayable => breakdown.totalPayable;
-  double get weeklyInstallment => breakdown.weeklyPayable;
+  double get upfrontFee => quote?.upfrontFee ?? _preview.upfrontFee;
+  double get netDisbursed => quote?.disbursedAmount ?? _preview.disbursedAmount;
+  double get interest => quote?.interest ?? _preview.totalInterest;
+  double get totalPayable => quote?.totalPayable ?? _preview.totalPayable;
+  double get weeklyInstallment =>
+      quote?.weeklyPayable ?? _preview.weeklyPayable;
+
+  /// The due date of [week] for a loan issued today: the server's date, or
+  /// today + 7 days per week until the quote arrives.
+  DateTime dueDate(int week) {
+    final dates = quote?.dueDates ?? const <DateTime>[];
+    if (week >= 1 && week <= dates.length) return dates[week - 1];
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day + 7 * week);
+  }
 
   static String _n(double v) =>
       v == v.truncateToDouble() ? v.toInt().toString() : v.toString();

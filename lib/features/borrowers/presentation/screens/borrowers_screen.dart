@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:micro_lending_app/core/utils/formatters/date_formatter.dart';
 import 'package:micro_lending_app/features/loans/presentation/formatting/payment_flags.dart';
 import 'package:micro_lending_app/l10n/l10n_ext.dart';
 import 'package:micro_lending_app/shared/helpers/snackbar_helper.dart';
@@ -26,7 +27,6 @@ import 'package:micro_lending_app/shared/design_system/constants/colors.dart';
 import 'package:micro_lending_app/shared/design_system/constants/sizes.dart';
 import 'package:micro_lending_app/core/utils/formatters/phone_formatter.dart';
 import 'package:micro_lending_app/core/utils/formatters/text_formatter.dart';
-import 'package:micro_lending_app/features/loans/domain/loan_helper.dart';
 
 enum BorrowerLoanState { active, overdue, none }
 
@@ -493,9 +493,7 @@ class BorrowerTile extends StatelessWidget {
                         totalWeeks: borrowerLoan.totalWeeks,
                         remainingBalance: borrowerLoan.outstandingAmount,
                         loanTracks: borrowerLoan.tracks,
-                        issuedAt: borrowerLoan.issuedAt,
-                        isOverdueLoan: borrowerLoan.isOverdueNow,
-                        weeklyAmount: borrowerLoan.weeklyPayableAmount,
+                        rows: borrowerLoan.weeks,
                       ),
                       backgroundColor: AppColors.darkRim,
                       prefixIcon: Icons.history,
@@ -507,18 +505,39 @@ class BorrowerTile extends StatelessWidget {
                     child: AppButton(
                       label: context.l10n.borrowersCollectPayment,
                       onPressed: () async {
-                        final payment = await PaymentSheet.show(
+                        // the same week the loan tracker uses
+                        var week = borrowerLoan.schedule.collectWeek;
+                        if (week == null) {
+                          // as on the loan tracker: no week takes a payment
+                          AppSnackbar.info(
+                            context,
+                            context.l10n.trackerOnlyOpenLoans,
+                          );
+                          return;
+                        }
+                        if (borrowerLoan.collectWeekIsAhead) {
+                          // this week already has money: finish it if it's
+                          // partly paid, never pay a week that hasn't begun
+                          final thisWeek = borrowerLoan.weeks
+                              .where((r) => r.week == week! - 1)
+                              .firstOrNull;
+                          if (thisWeek == null || !thisWeek.isOwed) {
+                            final l = context.l10n;
+                            AppSnackbar.info(
+                              context,
+                              '${l.trackerWeekCollected(week - 1)}. '
+                              '${l.trackerNextWeekDue(week, DateFormatter.dayMonth(borrowerLoan.dueDateOf(week)))}',
+                            );
+                            return;
+                          }
+                          week = thisWeek.week;
+                        }
+                        final payment = await PaymentSheet.showForWeek(
                           context,
                           customerId: borrowerLoan.customerId,
                           customerName: borrowerLoan.customerName ?? '',
-                          weekNumber: LoanHelper.nextCollectableWeek(
-                            borrowerLoan.tracks,
-                          ),
-                          totalWeeks: borrowerLoan.totalWeeks,
-                          targetAmount: borrowerLoan.weeklyPayableAmount,
-                          loanId: borrowerLoan.id,
-                          loanOutstandingAmount: borrowerLoan.outstandingAmount,
-                          issuedAt: borrowerLoan.issuedAt,
+                          loan: borrowerLoan,
+                          weekNumber: week,
                         );
                         if (payment == null) return;
                         if (payment.isQueued && context.mounted) {

@@ -171,7 +171,7 @@ void main() {
 
     test('offline: the saved answer at once, no network wait', () async {
       final store = cache();
-      await store.write('/loans', {'v': 1});
+      await store.write(ApiClient.cacheKey('/loans', null), {'v': 1});
       final (api, adapter, served) = client(
         [],
         store,
@@ -196,7 +196,7 @@ void main() {
       'weak: a slow server shows the saved answer, then refreshes it',
       () async {
         final store = cache();
-        await store.write('/loans', {'v': 'old'});
+        await store.write(ApiClient.cacheKey('/loans', null), {'v': 'old'});
         final late = Completer<(int, String)>();
         final (api, _, served) = client(
           [late],
@@ -208,7 +208,9 @@ void main() {
 
         late.complete((200, '{"v":"new"}')); // the request kept going
         await Future<void>.delayed(const Duration(milliseconds: 20));
-        expect((await store.read('/loans'))!.data, {'v': 'new'});
+        expect((await store.read(ApiClient.cacheKey('/loans', null)))!.data, {
+          'v': 'new',
+        });
         expect(served.last, isNull); // fresh again
       },
     );

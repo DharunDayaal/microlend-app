@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:micro_lending_app/features/loans/presentation/formatting/payment_flags.dart';
 import 'package:micro_lending_app/l10n/l10n_ext.dart';
+import 'package:micro_lending_app/core/utils/formatters/date_formatter.dart';
 import 'package:micro_lending_app/shared/design_system/styles/spacing_style.dart';
 import 'package:micro_lending_app/shared/widgets/app_button.dart';
 import 'package:micro_lending_app/shared/widgets/app_icon_button.dart';
@@ -83,17 +86,20 @@ class _LoanTrackerScreenState extends ConsumerState<LoanTrackerScreen> {
       return;
     }
 
-    // Always a new week after the latest payment; missed weeks are not
-    // back-filled from here (use Collect on that week instead).
+    // The server's collect week: the next scheduled week. Missed weeks are
+    // not back-filled from here (use Collect on that week instead).
+    final weekNumber = loan.schedule.collectWeek;
+    if (weekNumber == null) {
+      AppSnackbar.info(context, context.l10n.trackerOnlyOpenLoans);
+      return;
+    }
+    if (loan.collectWeekIsAhead) return; // the bar says when it opens
     final result = await PaymentSheet.showForWeek(
       context,
       customerId: _h.borrower?.id ?? '',
       customerName: _h.borrower?.customerName ?? '',
       loan: loan,
-      weekNumber: RepaymentRows.nextNewWeek(
-        loan.tracks,
-        issuedAt: loan.issuedAt,
-      ),
+      weekNumber: weekNumber,
     );
 
     if (result != null) await _applyPayment(result);
@@ -146,16 +152,7 @@ class _LoanTrackerScreenState extends ConsumerState<LoanTrackerScreen> {
                                 _loanStatsSection(),
                                 AppGap.h16,
                                 RecoveryProgressCard(
-                                  progress: LoanHelper.recoveryProgress(loan, (
-                                    week,
-                                  ) {
-                                    final i = loan.issuedAt.toLocal();
-                                    return DateTime(
-                                      i.year,
-                                      i.month,
-                                      i.day + 7 * week,
-                                    );
-                                  }),
+                                  progress: RecoveryProgress.of(loan.schedule),
                                 ),
                                 AppGap.h16,
                               ],
@@ -207,6 +204,8 @@ class _LoanTrackerScreenState extends ConsumerState<LoanTrackerScreen> {
                   // a closed or paid-off loan shows its state, not a button
                   child: loan != null && !_takesPayments(loan)
                       ? _ClosedLoanBar(loan: loan)
+                      : loan != null && loan.collectWeekIsAhead
+                      ? _WeekCollectedBar(loan: loan)
                       : AppButton(
                           label: context.l10n.trackerRecordWeekly,
                           onPressed: loan == null ? null : _recordNewPayment,
@@ -404,39 +403,35 @@ class _LoanTrackerScreenState extends ConsumerState<LoanTrackerScreen> {
   Widget _loanStatsSection() {
     final loan = _h.loan;
     final totalWeeks = loan?.totalWeeks ?? 0;
-    final allTracks = loan?.tracks ?? const [];
-    final isOverdue = loan?.isOverdueNow ?? false;
+    final isOverdue = loan?.schedule.isOverdue ?? false;
+    final outstanding = loan?.outstandingAmount ?? 0;
+    final weekly = loan?.weeklyPayableAmount ?? 0;
 
-    final highestTrackedWeek = allTracks.fold<int>(
-      totalWeeks,
-      (max, t) => t.weekNumber > max ? t.weekNumber : max,
-    );
+    // nothing left to pay, however early or late it was paid
+    final settled = loan != null && outstanding <= 0;
 
-    final weeksCollected = allTracks
-        .where((t) => t.status == 'PAID' || t.status == 'PARTIAL')
-        .length;
-
-    final weeksLeft = (highestTrackedWeek - weeksCollected).clamp(
-      0,
-      highestTrackedWeek,
-    );
+    // instalments still needed to clear the balance
+    final weeksLeft = settled || weekly <= 0
+        ? 0
+        : (outstanding / weekly).ceil();
     final due = _nextDue(loan);
 
     String collectedFooter;
     Color? collectedFooterColor;
-    if (isOverdue && loan != null) {
-      final issued = loan.issuedAt.toLocal();
-      final issuedDay = DateTime(issued.year, issued.month, issued.day);
-      final today = DateTime.now();
-      final todayDay = DateTime(today.year, today.month, today.day);
-      final weeksElapsed = todayDay.difference(issuedDay).inDays ~/ 7;
-
-      collectedFooter = context.l10n.payWeekOfTotal(weeksElapsed, totalWeeks);
+    if (settled) {
+      collectedFooter = context.l10n.trackerFullyRepaid;
+      collectedFooterColor = AppColors.success;
+    } else if (isOverdue) {
+      collectedFooter = context.l10n.payWeekOfTotal(
+        loan!.schedule.currentWeek,
+        totalWeeks,
+      );
       collectedFooterColor = AppColors.danger;
     } else {
+      // the week of the term we are in (the server's count)
       collectedFooter = context.l10n.payWeekOfTotal(
-        weeksCollected,
-        highestTrackedWeek,
+        math.min(loan?.schedule.currentWeek ?? 0, totalWeeks),
+        totalWeeks,
       );
       collectedFooterColor = null;
     }
@@ -489,60 +484,57 @@ class _LoanTrackerScreenState extends ConsumerState<LoanTrackerScreen> {
       );
     }
 
-    final highestTrackedWeek = loan.tracks.fold<int>(
-      loan.totalWeeks,
-      (max, t) => t.weekNumber > max ? t.weekNumber : max,
-    );
+    final schedule = loan.schedule;
+    final nextWeek = schedule.nextDueWeek ?? schedule.collectWeek;
+    final dueDate = schedule.nextDueDate ?? schedule.collectDueDate;
 
-    int? nextWeek;
-    num? remaining;
-    for (var w = 1; w <= highestTrackedWeek; w++) {
-      final track = loan.tracks.where((t) => t.weekNumber == w).firstOrNull;
-      if (track == null || track.status != 'PAID') {
-        nextWeek = w;
-        remaining = track?.remainingBalance;
-        break;
-      }
+    if (schedule.nextDueWeek == null && loan.outstandingAmount <= 0) {
+      return _DueInfo(
+        title: context.l10n.trackerAllPaid,
+        footer: context.l10n.trackerLoanCompleted,
+        icon: Icons.verified_outlined,
+        color: AppColors.success,
+      );
+    }
+    if (nextWeek == null || dueDate == null) {
+      return _DueInfo(
+        title: context.l10n.trackerNextDue,
+        footer: "--",
+        icon: Icons.event_outlined,
+      );
     }
 
-    if (nextWeek == null) {
-      if (loan.outstandingAmount <= 0) {
-        return _DueInfo(
-          title: context.l10n.trackerAllPaid,
-          footer: context.l10n.trackerLoanCompleted,
-          icon: Icons.verified_outlined,
-          color: AppColors.success,
-        );
-      }
-      // Real balance remains but no track exists yet for the next week —
-      // point at the first untouched week past what's been recorded.
-      nextWeek = highestTrackedWeek + 1;
-      remaining = null;
+    // Weeks are late: show everything owed for them, not just the oldest week.
+    if (schedule.overdueAmount > 0) {
+      return _DueInfo(
+        title: context.l10n.statusOverdue,
+        footer: context.l10n.trackerOverdueWeeksLate(
+          schedule.overdueWeeks,
+          schedule.daysLate,
+        ),
+        icon: Icons.error_outline_rounded,
+        color: AppColors.danger,
+        amount: schedule.overdueAmount,
+      );
     }
 
-    final amount = (remaining != null && remaining > 0)
-        ? remaining
+    final row = loan.weeks.where((r) => r.week == nextWeek).firstOrNull;
+    final amount = (row != null && row.remaining > 0)
+        ? row.remaining
         : loan.weeklyPayableAmount;
 
-    final issued = loan.issuedAt.toLocal();
-    final dueDate = DateTime(
-      issued.year,
-      issued.month,
-      issued.day + 7 * nextWeek,
-    );
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final diff = dueDate.difference(today).inDays;
+    // days from the server's "today" to the due date
+    final diff = dueDate.difference(schedule.today).inDays;
     final label = context.l10n.trackerWeekShortDate(
       nextWeek,
       DateFormat('d MMM').format(dueDate),
     );
 
-    if (loan.isOverdueNow || diff < 0) {
+    if (schedule.isOverdue || diff < 0) {
       return _DueInfo(
         title: context.l10n.statusOverdue,
         footer: diff < 0
-            ? context.l10n.trackerDaysLate(nextWeek, -diff)
+            ? context.l10n.trackerDaysLate(nextWeek, schedule.daysLate)
             : label,
         icon: Icons.error_outline_rounded,
         color: AppColors.danger,
@@ -690,7 +682,6 @@ class _ClosedLoanBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final text = Theme.of(context).textTheme;
     final stage = loanStageOf(loan.status);
     final paidOff = stage == LoanStage.paidOff || loan.outstandingAmount <= 0;
 
@@ -700,6 +691,61 @@ class _ClosedLoanBar extends StatelessWidget {
         ? (AppColors.progressDanger, Icons.block_rounded)
         : (AppColors.darkOnSurfaceMuted, Icons.lock_outline_rounded);
 
+    return _StatusBar(
+      color: color,
+      icon: icon,
+      title: paidOff
+          ? l.trackerClosedPaidOff
+          : l.trackerClosedStatus(stage.l10nLabel(context)),
+      body: l.trackerClosedNoPayments,
+    );
+  }
+}
+
+/// Replaces "Record weekly payment" once this week already has money:
+/// recording now would pay next week, which hasn't started.
+class _WeekCollectedBar extends StatelessWidget {
+  final LoanModel loan;
+  const _WeekCollectedBar({required this.loan});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final next = loan.schedule.collectWeek!;
+    final week = next - 1;
+    final date = DateFormatter.dayMonth(loan.dueDateOf(next));
+    final row = loan.weeks.where((r) => r.week == week).firstOrNull;
+    // a partly paid week is finished from its own row (Collect)
+    final partial = row != null && row.isOwed;
+
+    return _StatusBar(
+      color: partial ? AppColors.warning : AppColors.success,
+      icon: partial ? Icons.schedule_rounded : Icons.check_circle_rounded,
+      title: partial
+          ? l.trackerWeekPartlyPaid(week)
+          : l.trackerWeekCollected(week),
+      body: partial
+          ? l.trackerCollectRestBelow(week, next, date)
+          : l.trackerNextWeekDue(next, date),
+    );
+  }
+}
+
+class _StatusBar extends StatelessWidget {
+  final Color color;
+  final IconData icon;
+  final String title;
+  final String body;
+  const _StatusBar({
+    required this.color,
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
     return Semantics(
       container: true,
       child: Container(
@@ -723,9 +769,7 @@ class _ClosedLoanBar extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    paidOff
-                        ? l.trackerClosedPaidOff
-                        : l.trackerClosedStatus(stage.l10nLabel(context)),
+                    title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: text.bodyLarge?.copyWith(
@@ -734,7 +778,7 @@ class _ClosedLoanBar extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    l.trackerClosedNoPayments,
+                    body,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: text.labelMedium?.copyWith(
@@ -761,7 +805,7 @@ class _RepaymentTracks extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final rows = RepaymentRows.fromLoan(loan);
+    final rows = loan.weeks;
 
     return SliverMainAxisGroup(
       slivers: [

@@ -14,9 +14,13 @@ class SettingsRepositoryImpl implements SettingsRepository {
       AppSettings.fromJson(unwrapBody(await _remote.get()));
 
   @override
-  Future<(int, AuthSettings)> fetchPublicAuth() async {
+  Future<(int, AuthSettings, AppVersionSettings)> fetchPublicAuth() async {
     final body = unwrapBody(await _remote.getPublicAuth());
-    return (jInt(body['version']), AuthSettings.fromJson(jMap(body['auth'])));
+    return (
+      jInt(body['version']),
+      AuthSettings.fromJson(jMap(body['auth'])),
+      AppVersionSettings.fromJson(jMap(body['app'])),
+    );
   }
 
   @override

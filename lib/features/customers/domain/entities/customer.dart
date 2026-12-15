@@ -109,12 +109,49 @@ class CreditHistory {
   final int totalLoans;
   final num onTimeRatio;
 
+  /// Finished loans, newest first, with how each one ended (server's rule).
+  final List<CycleSummary> cycles;
+
   CreditHistory({
     required this.onTimeCount,
     required this.delayedCount,
     required this.defaultCount,
     required this.totalLoans,
     required this.onTimeRatio,
+    this.cycles = const [],
+  });
+}
+
+/// DELAYED: at least one week was overdue, however the loan ended.
+enum CycleOutcome {
+  paid,
+  delayed,
+  defaulted,
+  closed;
+
+  static CycleOutcome fromApi(String value) => switch (value.toUpperCase()) {
+    'PAID' => paid,
+    'DELAYED' => delayed,
+    'DEFAULTED' => defaulted,
+    _ => closed,
+  };
+}
+
+/// One finished loan in the customer's credit history.
+class CycleSummary {
+  /// 1 for the customer's first loan, counting every loan they had.
+  final int cycleNo;
+  final String loanId;
+  final double amount;
+  final DateTime? closedAt;
+  final CycleOutcome outcome;
+
+  const CycleSummary({
+    required this.cycleNo,
+    required this.loanId,
+    required this.amount,
+    required this.closedAt,
+    required this.outcome,
   });
 }
 

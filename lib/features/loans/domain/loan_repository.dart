@@ -1,6 +1,7 @@
 import 'package:micro_lending_app/core/pagination/paged_result.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/collections_due.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/loan.dart';
+import 'package:micro_lending_app/features/loans/domain/entities/loan_quote.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/loan_terms.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/manual_loan_status.dart';
 import 'package:micro_lending_app/features/loans/domain/entities/payment_result.dart';
@@ -41,6 +42,10 @@ abstract interface class LoanRepository {
     required String idempotencyKey,
     required DateTime collectedAt,
   });
+
+  /// What issuing [terms] today would save: the server's amounts and due
+  /// dates. Saves nothing.
+  Future<LoanQuote> quote(LoanTerms terms);
 
   Future<LoanModel> issueLoan({
     required String customerId,
